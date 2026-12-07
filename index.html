@@ -290,33 +290,30 @@
   const stopDialogueButton = document.getElementById('stopDialogue');
 
   const dialogue = [
-    { speaker: 'Человек 1', en: 'So, do we take an umbrella? We are in Ireland.', ru: 'Ну что, берём зонт? Мы же в Ирландии.' },
-    { speaker: 'Человек 2', en: 'No, the weather is good today.', ru: 'Да нет, сегодня обещали хорошую погоду.' },
-    { speaker: 'Человек 1', en: 'Are you sure? It can rain any minute here.', ru: 'Ты уверен? Здесь дождь может начаться в любую минуту.' },
-    { speaker: 'Человек 2', en: "Okay, let's take an umbrella just in case.", ru: 'Ну ладно, возьмём зонт… на всякий случай 😄' },
-    { speaker: 'Факт · Человек 1', en: 'In Ireland, there are about 150 to 225 rainy days a year.', ru: 'В Ирландии около 150–225 дождливых дней в году.' },
-    { speaker: 'Факт · Человек 2', en: 'In County Tipperary, there are about 200 to 220 rainy days a year.', ru: 'В графстве Типперэри около 200–220 дождливых дней в году.' },
-    { speaker: 'Факт · Человек 1', en: 'In Ireland, there are about 1,300 to 1,600 sunny hours a year.', ru: 'В Ирландии около 1300–1600 солнечных часов в году.' },
-    { speaker: 'Факт · Человек 2', en: 'In Tipperary, there are about 3 to 5 sunny hours a day.', ru: 'В Типперэри бывает примерно 3–5 солнечных часов в день.' },
-    { speaker: 'Мнение · Человек 1', en: 'I like rainy days. They make everything green and fresh.', ru: 'Мне нравятся дождливые дни. Они делают всё зелёным и свежим.' },
-    { speaker: 'Мнение · Человек 2', en: 'I like sunny days too. Sunshine makes me happy.', ru: 'Мне тоже нравятся солнечные дни. Солнце поднимает настроение.' },
-    { speaker: 'Финал · Человек 1', en: 'There is no bad weather.', ru: 'У природы нет плохой погоды.' },
-    { speaker: 'Финал · Человек 2', en: 'Yes, every day is beautiful in its own way.', ru: 'Да, каждый день прекрасен по-своему.' }
+    { gender: 'female', en: 'So, do we take an umbrella? We are in Ireland.', ru: 'Ну что, берём зонт? Мы же в Ирландии.' },
+    { gender: 'male', en: 'No, the weather is good today.', ru: 'Да нет, сегодня обещали хорошую погоду.' },
+    { gender: 'female', en: 'Are you sure? It can rain any minute here.', ru: 'Ты уверен? Здесь дождь может начаться в любую минуту.' },
+    { gender: 'male', en: "Okay, let's take an umbrella just in case.", ru: 'Ну ладно, возьмём зонт… на всякий случай 😄' },
+    { gender: 'female', en: 'In Ireland, there are about 150 to 225 rainy days a year.', ru: 'В Ирландии около 150–225 дождливых дней в году.' },
+    { gender: 'male', en: 'In County Tipperary, there are about 200 to 220 rainy days a year.', ru: 'В графстве Типперэри около 200–220 дождливых дней в году.' },
+    { gender: 'female', en: 'In Ireland, there are about 1,300 to 1,600 sunny hours a year.', ru: 'В Ирландии около 1300–1600 солнечных часов в году.' },
+    { gender: 'male', en: 'In Tipperary, there are about 3 to 5 sunny hours a day.', ru: 'В Типперэри бывает примерно 3–5 солнечных часов в день.' },
+    { gender: 'female', en: 'I like rainy days. They make everything green and fresh.', ru: 'Мне нравятся дождливые дни. Они делают всё зелёным и свежим.' },
+    { gender: 'male', en: 'I like sunny days too. Sunshine makes me happy.', ru: 'Мне тоже нравятся солнечные дни. Солнце поднимает настроение.' },
+    { gender: 'female', en: 'There is no bad weather.', ru: 'У природы нет плохой погоды.' },
+    { gender: 'male', en: 'Yes, every day is beautiful in its own way.', ru: 'Да, каждый день прекрасен по-своему.' }
   ];
 
   dialogue.forEach((line, index) => {
     const card = document.createElement('article');
     card.className = 'dialogue-line';
-    const speaker = document.createElement('p');
-    speaker.className = 'speaker';
-    speaker.textContent = line.speaker;
     const en = document.createElement('p');
     en.className = 'english';
     en.textContent = line.en;
     const ru = document.createElement('p');
     ru.className = 'ru';
     ru.textContent = line.ru;
-    card.append(speaker, en, ru);
+    card.append(en, ru);
     dialogueList.append(card);
   });
 
@@ -363,9 +360,9 @@
           if (!dialoguePlaying || token !== dialogueToken) return;
           // Short transition after the Russian translation, before the next English line.
           dialoguePauseTimeout = setTimeout(() => playDialogueLine(token, index + 1), 700);
-        }, 'ru-RU', dialogueStatus, 0);
+        }, 'ru-RU', dialogueStatus, 0, line.gender === 'female' ? 1.18 : 0.88);
       }, 4000);
-    }, 'en-IE', dialogueStatus, 0);
+    }, 'en-IE', dialogueStatus, 0, line.gender === 'female' ? 1.18 : 0.88);
   }
 
   playDialogueButton.addEventListener('click', () => {
