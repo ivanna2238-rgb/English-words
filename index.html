@@ -153,6 +153,10 @@
   let loopToken = 0;
   let pauseTimeout = null;
   let pauseInterval = null;
+  // Keep the current utterance referenced: some mobile browsers collect it too early.
+  let activeUtterance = null;
+  let speechKeepAlive = null;
+  let screenWakeLock = null;
   let dialoguePlaying = false;
   let dialogueToken = 0;
   let dialoguePauseTimeout = null;
@@ -188,43 +192,97 @@
 
   function speak(text, onDone, language = 'en-IE', statusElement = status, pauseDuration = 4000, pitch = 1, gender = 'female') {
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-      status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
-      looping = false;
-      loopButton.textContent = '▶ Цикл: фразы → тексты → диалог';
+      statusElement.textContent = 'Озвучивание не поддерживается этим браузером. Открой страницу в Chrome.';
+      if (cycleActive) stopCycle();
+      else { looping = false; loopButton.textContent = '▶ Цикл: фразы → тексты → диалог'; }
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(text);
+    // Cancel only stale speech; each sentence is spoken as a separate utterance.
+    const utterance = new SpeechSynthesisUtterance(String(text));
+    activeUtterance = utterance;
     utterance.lang = language;
     utterance.rate = 0.78;
     utterance.pitch = pitch;
     const voice = chooseVoice(language, gender);
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
-    utterance.onstart = () => { statusElement.textContent = 'Playing: ' + text; };
-    utterance.onend = () => {
+    let finished = false;
+    const finish = (hadError) => {
+      if (finished) return;
+      finished = true;
+      if (activeUtterance === utterance) activeUtterance = null;
+      if (hadError) {
+        statusElement.textContent = 'Фраза не озвучилась. Пробую продолжить…';
+        // Some Android TTS engines occasionally report an interrupted utterance.
+        if (onDone) {
+          setTimeout(() => {
+            if (cycleActive || looping || textPlaying || dialoguePlaying) onDone();
+          }, 500);
+        }
+        return;
+      }
       if (onDone) {
         clearPauseTimers();
-        // Configurable pause after speech; dialogue controls its English-to-Russian pause separately.
-        const pauseMs = pauseDuration;
+        const pauseMs = Math.max(0, pauseDuration);
         const pauseEndsAt = Date.now() + pauseMs;
         const updatePauseStatus = () => {
           const secondsLeft = Math.max(0, Math.ceil((pauseEndsAt - Date.now()) / 1000));
-          statusElement.textContent = 'Пауза — перевод через ' + secondsLeft + ' сек.';
+          statusElement.textContent = pauseMs ? 'Пауза — продолжение через ' + secondsLeft + ' сек.' : 'Продолжаю…';
         };
         updatePauseStatus();
-        pauseInterval = setInterval(updatePauseStatus, 250);
-        pauseTimeout = setTimeout(() => {
-          clearPauseTimers();
-          if (onDone) onDone();
-        }, pauseMs);
+        if (pauseMs > 0) {
+          pauseInterval = setInterval(updatePauseStatus, 500);
+          pauseTimeout = setTimeout(() => {
+            clearPauseTimers();
+            if (onDone) onDone();
+          }, pauseMs);
+        } else {
+          setTimeout(() => { if (onDone) onDone(); }, 30);
+        }
       }
     };
-    utterance.onerror = () => {
-      if (cycleActive) { stopCycle(); return; }
-      if (looping) { statusElement.textContent = 'Audio stopped. Check your phone’s text-to-speech settings.'; }
-      looping = false;
-      loopButton.textContent = '▶ Цикл: фразы → тексты → диалог';
+    utterance.onstart = () => { statusElement.textContent = 'Воспроизводится: ' + text; };
+    utterance.onend = () => finish(false);
+    utterance.onerror = (event) => {
+      // 'canceled' is expected when the user presses Stop or starts another section.
+      if (event && (event.error === 'canceled' || event.error === 'interrupted')) return;
+      finish(true);
     };
-    speechSynthesis.speak(utterance);
+    try {
+      speechSynthesis.resume();
+      speechSynthesis.speak(utterance);
+    } catch (error) {
+      finish(true);
+    }
+  }
+
+  async function keepScreenAwake() {
+    try {
+      if ('wakeLock' in navigator && !screenWakeLock) {
+        screenWakeLock = await navigator.wakeLock.request('screen');
+        screenWakeLock.addEventListener('release', () => { screenWakeLock = null; });
+      }
+    } catch (error) { /* Wake Lock is optional; playback still works without it. */ }
+  }
+  function releaseScreenWakeLock() {
+    if (screenWakeLock) {
+      screenWakeLock.release().catch(() => {});
+      screenWakeLock = null;
+    }
+  }
+  function startSpeechKeepAlive() {
+    if (speechKeepAlive) clearInterval(speechKeepAlive);
+    // Chromium-based mobile browsers can stall long speech sessions unless resumed periodically.
+    speechKeepAlive = setInterval(() => {
+      if (('speechSynthesis' in window) && (cycleActive || looping || textPlaying || dialoguePlaying)) {
+        try { speechSynthesis.resume(); } catch (error) {}
+      }
+    }, 10000);
+    keepScreenAwake();
+  }
+  function stopSpeechKeepAlive() {
+    if (speechKeepAlive) clearInterval(speechKeepAlive);
+    speechKeepAlive = null;
+    releaseScreenWakeLock();
   }
 
   entries.forEach((entry, index) => {
@@ -273,7 +331,9 @@
     loopToken++;
     loopButton.textContent = '▶ Сначала фразы, затем диалог';
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    status.textContent = 'Stopped.';
+    activeUtterance = null;
+    stopSpeechKeepAlive();
+    status.textContent = 'Остановлено.';
   }
 
   function getAllTexts() {
@@ -490,9 +550,9 @@
   let cycleToken = 0;
   const cycleOrder = ['phrases', 'texts', 'dialogue'];
   function setCycleButtons(active, currentTab) {
-    loopButton.textContent = active && currentTab === 'phrases' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: фразы → диалог → тексты';
-    playDialogueButton.textContent = active && currentTab === 'dialogue' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: диалог → тексты → фразы';
-    playTextButton.textContent = active && currentTab === 'texts' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: тексты → фразы → диалог';
+    loopButton.textContent = active && currentTab === 'phrases' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: фразы → тексты → диалог';
+    playDialogueButton.textContent = active && currentTab === 'dialogue' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: диалог → фразы → тексты';
+    playTextButton.textContent = active && currentTab === 'texts' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: тексты → диалог → фразы';
   }
   function stopCycle() {
     cycleActive = false; cycleToken++; looping = false; dialoguePlaying = false; textPlaying = false;
@@ -501,6 +561,8 @@
     if (textPauseTimeout !== null) clearTimeout(textPauseTimeout);
     dialoguePauseTimeout = null; textPauseTimeout = null;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
+    activeUtterance = null;
+    stopSpeechKeepAlive();
     setCycleButtons(false, '');
     status.textContent = 'Остановлено.'; dialogueStatus.textContent = 'Остановлено.'; textStatus.textContent = 'Остановлено.';
   }
@@ -508,6 +570,7 @@
     if (cycleActive) { stopCycle(); return; }
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { status.textContent = 'Озвучивание не поддерживается этим браузером. Открой страницу в Chrome.'; return; }
     stopCycle(); cycleActive = true; cycleToken++;
+    startSpeechKeepAlive();
     const index = cycleOrder.indexOf(startTab);
     const ordered = cycleOrder.slice(index).concat(cycleOrder.slice(0, index));
     runCycleSection(ordered[0], cycleToken, ordered);
