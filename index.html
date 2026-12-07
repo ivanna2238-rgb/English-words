@@ -161,7 +161,7 @@
       || null;
   }
 
-  function speak(text, onDone, language = 'en-IE', statusElement = status, pauseDuration = 4000) {
+  function speak(text, onDone, language = 'en-IE', statusElement = status, pauseDuration = 4000, pitch = 1) {
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
       looping = false;
@@ -171,7 +171,7 @@
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = language;
     utterance.rate = 0.78;
-    utterance.pitch = 1;
+    utterance.pitch = pitch;
     const voice = chooseVoice(language);
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
     utterance.onstart = () => { statusElement.textContent = 'Playing: ' + text; };
@@ -293,7 +293,7 @@
     { gender: 'female', en: 'So, do we take an umbrella? We are in Ireland.', ru: 'Ну что, берём зонт? Мы же в Ирландии.' },
     { gender: 'male', en: 'No, the weather is good today.', ru: 'Да нет, сегодня обещали хорошую погоду.' },
     { gender: 'female', en: 'Are you sure? It can rain any minute here.', ru: 'Ты уверен? Здесь дождь может начаться в любую минуту.' },
-    { gender: 'male', en: "Okay, let's take an umbrella just in case.", ru: 'Ну ладно, возьмём зонт… на всякий случай 😄' },
+    { gender: 'male', en: "Okay, let's take an umbrella just in case.", ru: 'Ну ладно, возьмём зонт… на всякий случай.' },
     { gender: 'female', en: 'In Ireland, there are about 150 to 225 rainy days a year.', ru: 'В Ирландии около 150–225 дождливых дней в году.' },
     { gender: 'male', en: 'In County Tipperary, there are about 200 to 220 rainy days a year.', ru: 'В графстве Типперэри около 200–220 дождливых дней в году.' },
     { gender: 'female', en: 'In Ireland, there are about 1,300 to 1,600 sunny hours a year.', ru: 'В Ирландии около 1300–1600 солнечных часов в году.' },
@@ -352,7 +352,7 @@
     const line = dialogue[index];
     speak(line.en, () => {
       if (!dialoguePlaying || token !== dialogueToken) return;
-      dialogueStatus.textContent = line.speaker + ': английская фраза прозвучала. Пауза 4 секунды…';
+      dialogueStatus.textContent = 'Английская фраза прозвучала. Пауза 4 секунды…';
       dialoguePauseTimeout = setTimeout(() => {
         dialoguePauseTimeout = null;
         if (!dialoguePlaying || token !== dialogueToken) return;
