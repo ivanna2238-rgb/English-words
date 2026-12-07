@@ -134,7 +134,16 @@
     const voice = chooseVoice();
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
     utterance.onstart = () => { status.textContent = 'Playing: ' + text; };
-    utterance.onend = () => { if (onDone) onDone(); };
+    utterance.onend = () => {
+      if (onDone) {
+        // Estimate this phrase's speaking time, then leave a pause equal to 120% of it.
+        const wordCount = text.trim().split(/\\s+/).length;
+        const estimatedSpeakingMs = (wordCount / (2.5 * utterance.rate)) * 1000;
+        const pauseMs = Math.round(estimatedSpeakingMs * 1.2);
+        status.textContent = 'Pause — repeat the phrase aloud.';
+        setTimeout(() => { if (onDone) onDone(); }, pauseMs);
+      }
+    };
     utterance.onerror = () => {
       if (looping) { status.textContent = 'Audio stopped. Check your phone’s text-to-speech settings.'; }
       looping = false;
