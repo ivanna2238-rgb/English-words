@@ -48,10 +48,10 @@
   </nav>
   <section id="phrasesPage">
   <h1>Фразы</h1>
-  <p class="intro">Listen to each word and example. The green button plays the whole list again and again until you press Stop.</p>
+  <p class="intro">Listen to each word and example. Кнопка воспроизводит все фразы по порядку, затем автоматически запускает диалог.</p>
   <div class="controls">
-    <button id="loopButton" type="button">🔁 Play all in a loop</button>
-    <button id="stopButton" class="secondary" type="button">■ Stop</button>
+    <button id="loopButton" type="button">▶ Сначала фразы, затем диалог</button>
+    <button id="stopButton" class="secondary" type="button">■ Стоп</button>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="wordList"></div>
@@ -175,7 +175,7 @@
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
       looping = false;
-      loopButton.textContent = '🔁 Play all in a loop';
+      loopButton.textContent = '▶ Сначала фразы, затем диалог';
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
@@ -271,25 +271,40 @@
 
   function playSequence(token, texts, index) {
     if (!looping || token !== loopToken) return;
-    if (index >= texts.length) index = 0;
+    if (index >= texts.length) {
+      looping = false;
+      loopButton.textContent = '▶ Сначала фразы, затем диалог';
+      status.textContent = 'Все фразы прослушаны. Начинается диалог…';
+      switchTab('dialogue');
+      startDialoguePlayback();
+      return;
+    }
     speak(texts[index], () => {
       if (looping && token === loopToken) playSequence(token, texts, index + 1);
-    });
+    }, 'en-IE', status, 1200);
   }
 
   loopButton.addEventListener('click', () => {
-    if (looping) { stopLoop(); return; }
+    if (looping || dialoguePlaying) {
+      stopLoop();
+      stopDialogue();
+      return;
+    }
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
       return;
     }
+    stopDialogue();
     speechSynthesis.cancel();
     looping = true;
     loopToken++;
-    loopButton.textContent = '⏸ Stop the loop';
+    loopButton.textContent = '⏸ Остановить воспроизведение';
     playSequence(loopToken, getAllTexts(), 0);
   });
-  stopButton.addEventListener('click', stopLoop);
+  stopButton.addEventListener('click', () => {
+    stopLoop();
+    stopDialogue();
+  });
 
   const phrasesTab = document.getElementById('phrasesTab');
   const dialogueTab = document.getElementById('dialogueTab');
@@ -402,18 +417,16 @@
     });
   }
 
-  playDialogueButton.addEventListener('click', () => {
+  function startDialoguePlayback() {
     stopLoop();
-    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-      dialogueStatus.textContent = 'Озвучивание не поддерживается. Открой страницу в Chrome.';
-      return;
-    }
     stopDialogue();
     dialoguePlaying = true;
     const token = dialogueToken;
     playDialogueButton.textContent = '⏸ Идёт диалог…';
     playDialogueLine(token, 0);
-  });
+  }
+
+  playDialogueButton.addEventListener('click', startDialoguePlayback);
   stopDialogueButton.addEventListener('click', stopDialogue);
 
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
