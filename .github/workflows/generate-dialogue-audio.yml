@@ -11,21 +11,24 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: generate-dialogue-audio
+  cancel-in-progress: true
+
 jobs:
   generate:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Install free offline speech tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y espeak ffmpeg
+      - name: Install free neural speech tool
+        run: python -m pip install --upgrade edge-tts
       - name: Generate English and Russian clips
         run: |
-          python3 <<'PY'
-          import json, os, subprocess, tempfile
+          python <<'PY'
+          import asyncio
           from pathlib import Path
+          import edge_tts
 
           lines = [
             ("female", "So, do we take an umbrella? We are in Ireland.", "Ну что, берём зонт? Мы же в Ирландии."),
@@ -42,27 +45,24 @@ jobs:
             ("male", "Yes, every day is beautiful in its own way.", "Да, каждый день прекрасен по-своему."),
           ]
 
-          outdir = Path("audio/dialogue")
-          outdir.mkdir(parents=True, exist_ok=True)
-          for i, (gender, en, ru) in enumerate(lines, 1):
-              for lang, text in (("en", en), ("ru", ru)):
-                  if lang == "en":
-                      voice = "en-gb+f3" if gender == "female" else "en-gb"
-                      pitch = "70" if gender == "female" else "35"
-                  else:
-                      voice = "ru"
-                      pitch = "75" if gender == "female" else "28"
-                  target = outdir / f"line-{i:02d}-{lang}.mp3"
-                  with tempfile.NamedTemporaryFile(suffix=".wav") as wav:
-                      subprocess.run([
-                          "espeak", "-v", voice, "-s", "145", "-p", pitch,
-                          "-a", "170", "-w", wav.name, text
-                      ], check=True)
-                      subprocess.run([
-                          "ffmpeg", "-loglevel", "error", "-y", "-i", wav.name,
-                          "-ac", "1", "-ar", "22050", "-b:a", "32k", str(target)
-                      ], check=True)
-                  print(f"Generated {target}")
+          VOICES = {
+            ("en", "female"): "en-IE-EmilyNeural",
+            ("en", "male"): "en-IE-ConnorNeural",
+            ("ru", "female"): "ru-RU-SvetlanaNeural",
+            ("ru", "male"): "ru-RU-DmitryNeural",
+          }
+
+          async def main():
+              outdir = Path("audio/dialogue")
+              outdir.mkdir(parents=True, exist_ok=True)
+              for i, (gender, en, ru) in enumerate(lines, 1):
+                  for lang, text in (("en", en), ("ru", ru)):
+                      target = outdir / f"line-{i:02d}-{lang}.mp3"
+                      voice = VOICES[(lang, gender)]
+                      await edge_tts.Communicate(text, voice).save(str(target))
+                      print(f"Generated {target} using {voice}")
+
+          asyncio.run(main())
           PY
       - name: Commit generated audio files
         run: |
@@ -70,7 +70,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add audio/dialogue/*.mp3
           if ! git diff --cached --quiet; then
-            git commit -m "Add generated dialogue audio clips"
+            git commit -m "Add prerecorded neural dialogue audio"
             for attempt in 1 2 3 4 5; do
               git pull --rebase origin main
               if git push; then
