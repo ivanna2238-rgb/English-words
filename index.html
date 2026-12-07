@@ -141,6 +141,7 @@
   let dialoguePlaying = false;
   let dialogueToken = 0;
   let dialoguePauseTimeout = null;
+  let activeDialogueAudio = null;
   const dialogueStatus = document.getElementById('dialogueStatus');
 
   function clearPauseTimers() {
@@ -345,9 +346,34 @@
     dialogueToken++;
     if (dialoguePauseTimeout !== null) clearTimeout(dialoguePauseTimeout);
     dialoguePauseTimeout = null;
+    if (activeDialogueAudio) {
+      activeDialogueAudio.pause();
+      activeDialogueAudio.currentTime = 0;
+      activeDialogueAudio = null;
+    }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (dialogueStatus) dialogueStatus.textContent = 'Остановлено.';
     if (playDialogueButton) playDialogueButton.textContent = '▶ Слушать диалог';
+  }
+
+  function playDialogueClip(filename, token, onEnded) {
+    if (!dialoguePlaying || token !== dialogueToken) return;
+    const audio = new Audio('audio/dialogue/' + filename);
+    activeDialogueAudio = audio;
+    audio.onended = () => {
+      if (activeDialogueAudio === audio) activeDialogueAudio = null;
+      if (dialoguePlaying && token === dialogueToken && onEnded) onEnded();
+    };
+    audio.onerror = () => {
+      if (!dialoguePlaying || token !== dialogueToken) return;
+      dialogueStatus.textContent = 'Аудиофайл пока недоступен. Подожди, пока GitHub создаст записи, и обнови страницу.';
+      stopDialogue();
+    };
+    audio.play().catch(() => {
+      if (!dialoguePlaying || token !== dialogueToken) return;
+      dialogueStatus.textContent = 'Не удалось запустить аудио. Нажми «Слушать диалог» ещё раз.';
+      stopDialogue();
+    });
   }
 
   function playDialogueLine(token, index) {
@@ -359,19 +385,21 @@
       return;
     }
     const line = dialogue[index];
-    speak(line.en, () => {
+    const number = String(index + 1).padStart(2, '0');
+    dialogueStatus.textContent = 'Английская фраза ' + (index + 1) + ' из ' + dialogue.length;
+    playDialogueClip('line-' + number + '-en.mp3', token, () => {
       if (!dialoguePlaying || token !== dialogueToken) return;
-      dialogueStatus.textContent = 'Английская фраза прозвучала. Пауза 4 секунды…';
+      dialogueStatus.textContent = 'Пауза 4 секунды перед русским переводом…';
       dialoguePauseTimeout = setTimeout(() => {
         dialoguePauseTimeout = null;
         if (!dialoguePlaying || token !== dialogueToken) return;
-        speak(line.ru, () => {
+        dialogueStatus.textContent = 'Русский перевод ' + (index + 1) + ' из ' + dialogue.length;
+        playDialogueClip('line-' + number + '-ru.mp3', token, () => {
           if (!dialoguePlaying || token !== dialogueToken) return;
-          // Short transition after the Russian translation, before the next English line.
           dialoguePauseTimeout = setTimeout(() => playDialogueLine(token, index + 1), 700);
-        }, 'ru-RU', dialogueStatus, 0, line.gender === 'female' ? 1.45 : 0.62, line.gender);
+        });
       }, 4000);
-    }, 'en-IE', dialogueStatus, 0, line.gender === 'female' ? 1.45 : 0.62, line.gender);
+    });
   }
 
   playDialogueButton.addEventListener('click', () => {
