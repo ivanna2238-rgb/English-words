@@ -53,20 +53,20 @@
   </nav>
   <section id="phrasesPage">
   <h1>Фразы</h1>
-  <p class="intro">Listen to each word and example. Кнопка воспроизводит все фразы по порядку, затем автоматически запускает диалог.</p>
+  <p class="intro">Listen to each word and example. Кнопка запускает бесконечный цикл: текущая вкладка → следующая вкладка → следующая вкладка → снова по кругу.</p>
   <div class="controls">
-    <button id="loopButton" type="button">▶ Сначала фразы, затем диалог</button>
+    <button id="loopButton" type="button">▶ Цикл: фразы → диалог → тексты</button>
     <button id="stopButton" class="secondary" type="button">■ Стоп</button>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="wordList"></div>
-  <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка выше сначала проигрывает все фразы по порядку, затем запускает диалог тем же голосовым движком телефона.</p>
+  <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка запускает непрерывный цикл вкладок: фразы → диалог → тексты → снова фразы.</p>
   </section>
   <section id="textsPage" hidden>
     <h1>Тексты</h1>
     <p class="intro">Birthday Party — английское предложение, затем русский перевод. Между предложениями короткая пауза.</p>
     <div class="dialogue-actions">
-      <button id="playText" type="button">▶ Слушать текст</button>
+      <button id="playText" type="button">▶ Цикл: тексты → фразы → диалог</button>
       <button id="stopText" class="secondary" type="button">■ Стоп</button>
     </div>
     <p id="textStatus" role="status" aria-live="polite"></p>
@@ -76,7 +76,7 @@
     <h1>Диалог: Погода в Ирландии</h1>
     <p class="intro">Озвучивание тем же голосовым движком, что и во вкладке «Фразы»: английская фраза, пауза 4 секунды, затем русский перевод.</p>
     <div class="dialogue-actions">
-      <button id="playDialogue" type="button">▶ Слушать диалог</button>
+      <button id="playDialogue" type="button">▶ Цикл: диалог → тексты → фразы</button>
       <button id="stopDialogue" class="secondary" type="button">■ Стоп</button>
     </div>
     <p id="dialogueStatus" role="status" aria-live="polite"></p>
@@ -286,41 +286,11 @@
 
   function playSequence(token, texts, index) {
     if (!looping || token !== loopToken) return;
-    if (index >= texts.length) {
-      looping = false;
-      loopButton.textContent = '▶ Сначала фразы, затем диалог';
-      status.textContent = 'Все фразы прослушаны. Начинается диалог…';
-      switchTab('dialogue');
-      startDialoguePlayback();
-      return;
-    }
-    speak(texts[index], () => {
-      if (looping && token === loopToken) playSequence(token, texts, index + 1);
-    }, 'en-IE', status, 1200);
+    if (index >= texts.length) { runCycleSection('phrases', token); return; }
+    speak(texts[index], () => { if (looping && token === loopToken) playSequence(token, texts, index + 1); }, 'en-IE', status, 1200);
   }
-
-  loopButton.addEventListener('click', () => {
-    if (looping || dialoguePlaying) {
-      stopLoop();
-      stopDialogue();
-      return;
-    }
-    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-      status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
-      return;
-    }
-    stopDialogue();
-    speechSynthesis.cancel();
-    looping = true;
-    loopToken++;
-    loopButton.textContent = '⏸ Остановить воспроизведение';
-    playSequence(loopToken, getAllTexts(), 0);
-  });
-  stopButton.addEventListener('click', () => {
-    stopLoop();
-    stopDialogue();
-  });
-
+  loopButton.addEventListener('click', () => startCycle('phrases'));
+  stopButton.addEventListener('click', stopCycle);
   const phrasesTab = document.getElementById('phrasesTab');
   const dialogueTab = document.getElementById('dialogueTab');
 
@@ -404,7 +374,7 @@
     dialogueList.append(card);
   });
 
-  function switchTab(tab) {
+  function switchTab(tab, fromCycle = false) {
     const showDialogue = tab === 'dialogue';
     const showTexts = tab === 'texts';
     phrasesPage.hidden = showDialogue || showTexts;
@@ -416,9 +386,7 @@
     phrasesTab.setAttribute('aria-current', !showDialogue && !showTexts ? 'page' : 'false');
     dialogueTab.setAttribute('aria-current', showDialogue ? 'page' : 'false');
     textsTab.setAttribute('aria-current', showTexts ? 'page' : 'false');
-    if (showDialogue || showTexts) stopLoop();
-    if (showDialogue || showTexts) stopDialogue();
-    if (showTexts || showDialogue) stopText();
+    if (!fromCycle) stopCycle();
   }
   phrasesTab.addEventListener('click', () => switchTab('phrases'));
   dialogueTab.addEventListener('click', () => switchTab('dialogue'));
@@ -473,8 +441,8 @@
     playDialogueLine(token, 0);
   }
 
-  playDialogueButton.addEventListener('click', startDialoguePlayback);
-  stopDialogueButton.addEventListener('click', stopDialogue);
+  playDialogueButton.addEventListener('click', () => startCycle('dialogue'));
+  stopDialogueButton.addEventListener('click', stopCycle);
 
 
   function stopText() {
@@ -514,17 +482,74 @@
     }, 'en-IE', textStatus, 0, 1, 'female');
   }
 
-  playTextButton.addEventListener('click', () => {
-    stopLoop();
-    stopDialogue();
-    stopText();
-    textPlaying = true;
-    const token = textToken;
-    playTextButton.textContent = '⏸ Идёт текст…';
-    playTextLine(token, 0);
-  });
-  stopTextButton.addEventListener('click', stopText);
+  playTextButton.addEventListener('click', () => startCycle('texts'));
+  stopTextButton.addEventListener('click', stopCycle);
 
+  let cycleActive = false;
+  let cycleToken = 0;
+  const cycleOrder = ['phrases', 'dialogue', 'texts'];
+  function setCycleButtons(active, currentTab) {
+    loopButton.textContent = active && currentTab === 'phrases' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: фразы → диалог → тексты';
+    playDialogueButton.textContent = active && currentTab === 'dialogue' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: диалог → тексты → фразы';
+    playTextButton.textContent = active && currentTab === 'texts' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: тексты → фразы → диалог';
+  }
+  function stopCycle() {
+    cycleActive = false; cycleToken++; looping = false; dialoguePlaying = false; textPlaying = false;
+    loopToken++; dialogueToken++; textToken++; clearPauseTimers();
+    if (dialoguePauseTimeout !== null) clearTimeout(dialoguePauseTimeout);
+    if (textPauseTimeout !== null) clearTimeout(textPauseTimeout);
+    dialoguePauseTimeout = null; textPauseTimeout = null;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    setCycleButtons(false, '');
+    status.textContent = 'Остановлено.'; dialogueStatus.textContent = 'Остановлено.'; textStatus.textContent = 'Остановлено.';
+  }
+  function startCycle(startTab) {
+    if (cycleActive) { stopCycle(); return; }
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { status.textContent = 'Озвучивание не поддерживается этим браузером. Открой страницу в Chrome.'; return; }
+    stopCycle(); cycleActive = true; cycleToken++;
+    const index = cycleOrder.indexOf(startTab);
+    const ordered = cycleOrder.slice(index).concat(cycleOrder.slice(0, index));
+    runCycleSection(ordered[0], cycleToken, ordered);
+  }
+  function runCycleSection(section, token, ordered) {
+    if (!cycleActive || token !== cycleToken) return;
+    const sequence = ordered || cycleOrder;
+    switchTab(section, true); setCycleButtons(true, section);
+    if (section === 'phrases') playCyclePhrase(token, getAllTexts(), 0, sequence);
+    else if (section === 'dialogue') playCycleDialogue(token, 0, sequence);
+    else playCycleText(token, 0, sequence);
+  }
+  function continueCycle(token, sequence) {
+    if (!cycleActive || token !== cycleToken) return;
+    const current = sequence.find(tab => (tab === 'phrases' && !phrasesPage.hidden) || (tab === 'dialogue' && !dialoguePage.hidden) || (tab === 'texts' && !textsPage.hidden));
+    runCycleSection(sequence[(sequence.indexOf(current) + 1) % sequence.length], token, sequence);
+  }
+  function playCyclePhrase(token, items, index, sequence) {
+    if (!cycleActive || token !== cycleToken) return;
+    if (index >= items.length) { continueCycle(token, sequence); return; }
+    speak(items[index], () => playCyclePhrase(token, items, index + 1, sequence), 'en-IE', status, 1200);
+  }
+  function playCycleDialogue(token, index, sequence) {
+    if (!cycleActive || token !== cycleToken) return;
+    if (index >= dialogue.length) { continueCycle(token, sequence); return; }
+    const line = dialogue[index];
+    speak(line.en, () => {
+      if (!cycleActive || token !== cycleToken) return;
+      speak(line.ru, () => { if (cycleActive && token === cycleToken) setTimeout(() => playCycleDialogue(token, index + 1, sequence), 700); }, 'ru-RU', dialogueStatus, 0, 1, 'female');
+    }, 'en-IE', dialogueStatus, 4000, 1, 'female');
+  }
+  function playCycleText(token, index, sequence) {
+    if (!cycleActive || token !== cycleToken) return;
+    if (index >= birthdayText.length) { continueCycle(token, sequence); return; }
+    const pair = birthdayText[index];
+    speak(pair[0], () => {
+      if (!cycleActive || token !== cycleToken) return;
+      setTimeout(() => {
+        if (!cycleActive || token !== cycleToken) return;
+        speak(pair[1], () => { if (cycleActive && token === cycleToken) setTimeout(() => playCycleText(token, index + 1, sequence), 1000); }, 'ru-RU', textStatus, 0, 1, 'female');
+      }, 1000);
+    }, 'en-IE', textStatus, 0, 1, 'female');
+  }
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
 })();
 </script>
