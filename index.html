@@ -11,6 +11,15 @@
   body { margin: 0; padding: 20px 14px 36px; min-height: 100vh; background: #f7f4ee; color: #242424; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   main { max-width: 620px; margin: 0 auto; }
   h1 { font-size: 1.7rem; margin: 8px 0 6px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
+  .tabs button { background: #dedbd3; color: #292929; }
+  .tabs button.active { background: #245b49; color: white; }
+  .dialogue-line { background: white; border: 1px solid #e6e0d6; border-radius: 14px; padding: 14px; margin: 10px 0; }
+  .dialogue-line .speaker { color: #245b49; font-size: .85rem; font-weight: 700; margin: 0 0 6px; }
+  .dialogue-line .english { font-weight: 650; }
+  .dialogue-line .ru { margin-bottom: 0; }
+  .dialogue-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .section-label { margin-top: 24px; }
   h2 { font-size: 1.15rem; margin: 26px 0 10px; }
   .intro { color: #5d5d5d; margin: 0 0 18px; line-height: 1.5; }
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 22px; }
@@ -33,7 +42,12 @@
 </head>
 <body>
 <main>
-  <h1>Запоминалка</h1>
+  <nav class="tabs" aria-label="Разделы">
+    <button id="phrasesTab" class="active" type="button" aria-current="page">Фразы</button>
+    <button id="dialogueTab" type="button">Диалог</button>
+  </nav>
+  <section id="phrasesPage">
+  <h1>Фразы</h1>
   <p class="intro">Listen to each word and example. The green button plays the whole list again and again until you press Stop.</p>
   <div class="controls">
     <button id="loopButton" type="button">🔁 Play all in a loop</button>
@@ -42,6 +56,17 @@
   <p id="status" role="status" aria-live="polite"></p>
   <div id="wordList"></div>
   <p class="hint">The voice depends on the voices available on your phone. Irish English is preferred when available; otherwise a British English voice is used. If audio does not work, open this page in Chrome and check your phone's text-to-speech settings.</p>
+  </section>
+  <section id="dialoguePage" hidden>
+    <h1>Диалог: Погода в Ирландии</h1>
+    <p class="intro">Сначала звучит английская фраза, затем пауза 4 секунды, потом русский перевод.</p>
+    <div class="dialogue-actions">
+      <button id="playDialogue" type="button">▶ Слушать диалог</button>
+      <button id="stopDialogue" class="secondary" type="button">■ Стоп</button>
+    </div>
+    <p id="dialogueStatus" role="status" aria-live="polite"></p>
+    <div id="dialogueList"></div>
+  </section>
 </main>
 <script>
 (function () {
@@ -113,6 +138,10 @@
   let loopToken = 0;
   let pauseTimeout = null;
   let pauseInterval = null;
+  let dialoguePlaying = false;
+  let dialogueToken = 0;
+  let dialoguePauseTimeout = null;
+  const dialogueStatus = document.getElementById('dialogueStatus');
 
   function clearPauseTimers() {
     if (pauseTimeout !== null) clearTimeout(pauseTimeout);
@@ -121,15 +150,18 @@
     pauseInterval = null;
   }
 
-  function chooseVoice() {
+  function chooseVoice(language) {
     const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    if (/^ru/i.test(language || '')) {
+      return voices.find(v => /^ru-RU$/i.test(v.lang)) || voices.find(v => /^ru/i.test(v.lang)) || null;
+    }
     return voices.find(v => /^en-IE$/i.test(v.lang))
       || voices.find(v => /^en-GB$/i.test(v.lang))
       || voices.find(v => /^en/i.test(v.lang))
       || null;
   }
 
-  function speak(text, onDone) {
+  function speak(text, onDone, language = 'en-IE', statusElement = status) {
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
       looping = false;
@@ -137,21 +169,21 @@
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-IE';
+    utterance.lang = language;
     utterance.rate = 0.78;
     utterance.pitch = 1;
-    const voice = chooseVoice();
+    const voice = chooseVoice(language);
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
-    utterance.onstart = () => { status.textContent = 'Playing: ' + text; };
+    utterance.onstart = () => { statusElement.textContent = 'Playing: ' + text; };
     utterance.onend = () => {
       if (onDone) {
         clearPauseTimers();
-        // Use a fixed, real 7-second pause after every phrase so there is enough time to repeat it.
+        // Fixed pause between the spoken phrase and its translation.
         const pauseMs = 4000;
         const pauseEndsAt = Date.now() + pauseMs;
         const updatePauseStatus = () => {
           const secondsLeft = Math.max(0, Math.ceil((pauseEndsAt - Date.now()) / 1000));
-          status.textContent = 'Pause — repeat the phrase aloud. Next phrase in ' + secondsLeft + ' seconds.';
+          statusElement.textContent = 'Пауза — перевод через ' + secondsLeft + ' сек.';
         };
         updatePauseStatus();
         pauseInterval = setInterval(updatePauseStatus, 250);
@@ -162,7 +194,7 @@
       }
     };
     utterance.onerror = () => {
-      if (looping) { status.textContent = 'Audio stopped. Check your phone’s text-to-speech settings.'; }
+      if (looping) { statusElement.textContent = 'Audio stopped. Check your phone’s text-to-speech settings.'; }
       looping = false;
       loopButton.textContent = '🔁 Play all in a loop';
     };
@@ -248,6 +280,108 @@
     playSequence(loopToken, getAllTexts(), 0);
   });
   stopButton.addEventListener('click', stopLoop);
+
+  const phrasesTab = document.getElementById('phrasesTab');
+  const dialogueTab = document.getElementById('dialogueTab');
+  const phrasesPage = document.getElementById('phrasesPage');
+  const dialoguePage = document.getElementById('dialoguePage');
+  const dialogueList = document.getElementById('dialogueList');
+  const playDialogueButton = document.getElementById('playDialogue');
+  const stopDialogueButton = document.getElementById('stopDialogue');
+
+  const dialogue = [
+    { speaker: 'Человек 1', en: 'So, do we take an umbrella? We are in Ireland.', ru: 'Ну что, берём зонт? Мы же в Ирландии.' },
+    { speaker: 'Человек 2', en: 'No, the weather is good today.', ru: 'Да нет, сегодня обещали хорошую погоду.' },
+    { speaker: 'Человек 1', en: 'Are you sure? It can rain any minute here.', ru: 'Ты уверен? Здесь дождь может начаться в любую минуту.' },
+    { speaker: 'Человек 2', en: "Okay, let's take an umbrella just in case.", ru: 'Ну ладно, возьмём зонт… на всякий случай 😄' },
+    { speaker: 'Факт · Человек 1', en: 'In Ireland, there are about 150 to 225 rainy days a year.', ru: 'В Ирландии около 150–225 дождливых дней в году.' },
+    { speaker: 'Факт · Человек 2', en: 'In County Tipperary, there are about 200 to 220 rainy days a year.', ru: 'В графстве Типперэри около 200–220 дождливых дней в году.' },
+    { speaker: 'Факт · Человек 1', en: 'In Ireland, there are about 1,300 to 1,600 sunny hours a year.', ru: 'В Ирландии около 1300–1600 солнечных часов в году.' },
+    { speaker: 'Факт · Человек 2', en: 'In Tipperary, there are about 3 to 5 sunny hours a day.', ru: 'В Типперэри бывает примерно 3–5 солнечных часов в день.' },
+    { speaker: 'Мнение · Человек 1', en: 'I like rainy days. They make everything green and fresh.', ru: 'Мне нравятся дождливые дни. Они делают всё зелёным и свежим.' },
+    { speaker: 'Мнение · Человек 2', en: 'I like sunny days too. Sunshine makes me happy.', ru: 'Мне тоже нравятся солнечные дни. Солнце поднимает настроение.' },
+    { speaker: 'Финал · Человек 1', en: 'There is no bad weather.', ru: 'У природы нет плохой погоды.' },
+    { speaker: 'Финал · Человек 2', en: 'Yes, every day is beautiful in its own way.', ru: 'Да, каждый день прекрасен по-своему.' }
+  ];
+
+  dialogue.forEach((line, index) => {
+    const card = document.createElement('article');
+    card.className = 'dialogue-line';
+    const speaker = document.createElement('p');
+    speaker.className = 'speaker';
+    speaker.textContent = line.speaker;
+    const en = document.createElement('p');
+    en.className = 'english';
+    en.textContent = line.en;
+    const ru = document.createElement('p');
+    ru.className = 'ru';
+    ru.textContent = line.ru;
+    card.append(speaker, en, ru);
+    dialogueList.append(card);
+  });
+
+  function switchTab(tab) {
+    const showDialogue = tab === 'dialogue';
+    phrasesPage.hidden = showDialogue;
+    dialoguePage.hidden = !showDialogue;
+    phrasesTab.classList.toggle('active', !showDialogue);
+    dialogueTab.classList.toggle('active', showDialogue);
+    phrasesTab.setAttribute('aria-current', showDialogue ? 'false' : 'page');
+    dialogueTab.setAttribute('aria-current', showDialogue ? 'page' : 'false');
+    if (showDialogue) stopLoop();
+    else stopDialogue();
+  }
+  phrasesTab.addEventListener('click', () => switchTab('phrases'));
+  dialogueTab.addEventListener('click', () => switchTab('dialogue'));
+
+  function stopDialogue() {
+    dialoguePlaying = false;
+    dialogueToken++;
+    if (dialoguePauseTimeout !== null) clearTimeout(dialoguePauseTimeout);
+    dialoguePauseTimeout = null;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (dialogueStatus) dialogueStatus.textContent = 'Остановлено.';
+    if (playDialogueButton) playDialogueButton.textContent = '▶ Слушать диалог';
+  }
+
+  function playDialogueLine(token, index) {
+    if (!dialoguePlaying || token !== dialogueToken) return;
+    if (index >= dialogue.length) {
+      dialoguePlaying = false;
+      playDialogueButton.textContent = '▶ Слушать диалог';
+      dialogueStatus.textContent = 'Диалог завершён.';
+      return;
+    }
+    const line = dialogue[index];
+    speak(line.en, () => {
+      if (!dialoguePlaying || token !== dialogueToken) return;
+      dialogueStatus.textContent = line.speaker + ': английская фраза прозвучала. Пауза 4 секунды…';
+      dialoguePauseTimeout = setTimeout(() => {
+        dialoguePauseTimeout = null;
+        if (!dialoguePlaying || token !== dialogueToken) return;
+        speak(line.ru, () => {
+          if (!dialoguePlaying || token !== dialogueToken) return;
+          // Short transition after the Russian translation, before the next English line.
+          dialoguePauseTimeout = setTimeout(() => playDialogueLine(token, index + 1), 700);
+        }, 'ru-RU', dialogueStatus);
+      }, 4000);
+    }, 'en-IE', dialogueStatus);
+  }
+
+  playDialogueButton.addEventListener('click', () => {
+    stopLoop();
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      dialogueStatus.textContent = 'Озвучивание не поддерживается. Открой страницу в Chrome.';
+      return;
+    }
+    stopDialogue();
+    dialoguePlaying = true;
+    const token = dialogueToken;
+    playDialogueButton.textContent = '⏸ Идёт диалог…';
+    playDialogueLine(token, 0);
+  });
+  stopDialogueButton.addEventListener('click', stopDialogue);
+
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
 })();
 </script>
