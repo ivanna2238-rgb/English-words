@@ -1,0 +1,75 @@
+name: Generate dialogue audio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '.github/workflows/generate-dialogue-audio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install free offline speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak ffmpeg
+      - name: Generate English and Russian clips
+        run: |
+          python3 <<'PY'
+          import json, os, subprocess, tempfile
+          from pathlib import Path
+
+          lines = [
+            ("female", "So, do we take an umbrella? We are in Ireland.", "Ну что, берём зонт? Мы же в Ирландии."),
+            ("male", "No, the weather is good today.", "Да нет, сегодня обещали хорошую погоду."),
+            ("female", "Are you sure? It can rain any minute here.", "Ты уверен? Здесь дождь может начаться в любую минуту."),
+            ("male", "Okay, let's take an umbrella just in case.", "Ну ладно, возьмём зонт… на всякий случай."),
+            ("female", "In Ireland, there are about 150 to 225 rainy days a year.", "В Ирландии около 150–225 дождливых дней в году."),
+            ("male", "In County Tipperary, there are about 200 to 220 rainy days a year.", "В графстве Типперэри около 200–220 дождливых дней в году."),
+            ("female", "In Ireland, there are about 1,300 to 1,600 sunny hours a year.", "В Ирландии около 1300–1600 солнечных часов в году."),
+            ("male", "In Tipperary, there are about 3 to 5 sunny hours a day.", "В Типперэри бывает примерно 3–5 солнечных часов в день."),
+            ("female", "I like rainy days. They make everything green and fresh.", "Мне нравятся дождливые дни. Они делают всё зелёным и свежим."),
+            ("male", "I like sunny days too. Sunshine makes me happy.", "Мне тоже нравятся солнечные дни. Солнце поднимает настроение."),
+            ("female", "There is no bad weather.", "У природы нет плохой погоды."),
+            ("male", "Yes, every day is beautiful in its own way.", "Да, каждый день прекрасен по-своему."),
+          ]
+
+          outdir = Path("audio/dialogue")
+          outdir.mkdir(parents=True, exist_ok=True)
+          for i, (gender, en, ru) in enumerate(lines, 1):
+              for lang, text in (("en", en), ("ru", ru)):
+                  if lang == "en":
+                      voice = "en-gb+f3" if gender == "female" else "en-gb"
+                      pitch = "70" if gender == "female" else "35"
+                  else:
+                      voice = "ru"
+                      pitch = "75" if gender == "female" else "28"
+                  target = outdir / f"line-{i:02d}-{lang}.mp3"
+                  with tempfile.NamedTemporaryFile(suffix=".wav") as wav:
+                      subprocess.run([
+                          "espeak", "-v", voice, "-s", "145", "-p", pitch,
+                          "-a", "170", "-w", wav.name, text
+                      ], check=True)
+                      subprocess.run([
+                          "ffmpeg", "-loglevel", "error", "-y", "-i", wav.name,
+                          "-ac", "1", "-ar", "22050", "-b:a", "32k", str(target)
+                      ], check=True)
+                  print(f"Generated {target}")
+          PY
+      - name: Commit generated audio files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/dialogue/*.mp3
+          if ! git diff --cached --quiet; then
+            git commit -m "Add generated dialogue audio clips"
+            git push
+          fi
