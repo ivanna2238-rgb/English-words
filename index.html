@@ -147,7 +147,7 @@
       if (onDone) {
         clearPauseTimers();
         // Use a fixed, real 7-second pause after every phrase so there is enough time to repeat it.
-        const pauseMs = 7000;
+        const pauseMs = 4000;
         const pauseEndsAt = Date.now() + pauseMs;
         const updatePauseStatus = () => {
           const secondsLeft = Math.max(0, Math.ceil((pauseEndsAt - Date.now()) / 1000));
