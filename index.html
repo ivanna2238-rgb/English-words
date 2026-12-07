@@ -111,6 +111,15 @@
   const stopButton = document.getElementById('stopButton');
   let looping = false;
   let loopToken = 0;
+  let pauseTimeout = null;
+  let pauseInterval = null;
+
+  function clearPauseTimers() {
+    if (pauseTimeout !== null) clearTimeout(pauseTimeout);
+    if (pauseInterval !== null) clearInterval(pauseInterval);
+    pauseTimeout = null;
+    pauseInterval = null;
+  }
 
   function chooseVoice() {
     const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
@@ -136,12 +145,20 @@
     utterance.onstart = () => { status.textContent = 'Playing: ' + text; };
     utterance.onend = () => {
       if (onDone) {
-        // Count words correctly and leave a generous pause: four times the estimated speaking time.
-        const wordCount = text.trim().split(/\s+/).length;
-        const estimatedSpeakingMs = (wordCount / (2.5 * utterance.rate)) * 1000;
-        const pauseMs = Math.max(5000, Math.round(estimatedSpeakingMs * 4.8));
-        status.textContent = 'Pause — repeat the phrase aloud.';
-        setTimeout(() => { if (onDone) onDone(); }, pauseMs);
+        clearPauseTimers();
+        // Use a fixed, real 7-second pause after every phrase so there is enough time to repeat it.
+        const pauseMs = 7000;
+        const pauseEndsAt = Date.now() + pauseMs;
+        const updatePauseStatus = () => {
+          const secondsLeft = Math.max(0, Math.ceil((pauseEndsAt - Date.now()) / 1000));
+          status.textContent = 'Pause — repeat the phrase aloud. Next phrase in ' + secondsLeft + ' seconds.';
+        };
+        updatePauseStatus();
+        pauseInterval = setInterval(updatePauseStatus, 250);
+        pauseTimeout = setTimeout(() => {
+          clearPauseTimers();
+          if (onDone) onDone();
+        }, pauseMs);
       }
     };
     utterance.onerror = () => {
@@ -193,6 +210,7 @@
   });
 
   function stopLoop() {
+    clearPauseTimers();
     looping = false;
     loopToken++;
     loopButton.textContent = '🔁 Play all in a loop';
