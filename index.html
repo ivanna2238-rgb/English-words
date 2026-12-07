@@ -139,7 +139,7 @@
         // Estimate this phrase's speaking time, then leave a pause equal to 120% of it.
         const wordCount = text.trim().split(/\\s+/).length;
         const estimatedSpeakingMs = (wordCount / (2.5 * utterance.rate)) * 1000;
-        const pauseMs = Math.round(estimatedSpeakingMs * 1.2);
+        const pauseMs = Math.round(estimatedSpeakingMs * 1.2 * 4);
         status.textContent = 'Pause — repeat the phrase aloud.';
         setTimeout(() => { if (onDone) onDone(); }, pauseMs);
       }
