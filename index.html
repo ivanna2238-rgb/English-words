@@ -150,18 +150,27 @@
     pauseInterval = null;
   }
 
-  function chooseVoice(language) {
+  function chooseVoice(language, gender) {
     const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-    if (/^ru/i.test(language || '')) {
-      return voices.find(v => /^ru-RU$/i.test(v.lang)) || voices.find(v => /^ru/i.test(v.lang)) || null;
+    const isRussian = /^ru/i.test(language || '');
+    const matchingLanguage = voices.filter(v => isRussian
+      ? /^ru/i.test(v.lang)
+      : /^en/i.test(v.lang));
+    const genderPattern = gender === 'female'
+      ? /female|woman|zira|susan|kate|hazel|samantha|victoria|karen|moira|tessa|natasha|alena|milena|irina|anna/i
+      : /male|man|david|mark|daniel|george|james|guy|ryan|alex|арте[мм]|иван|максим/i;
+    const genderMatch = matchingLanguage.find(v => genderPattern.test(v.name || ''));
+    if (genderMatch) return genderMatch;
+    if (isRussian) {
+      return voices.find(v => /^ru-RU$/i.test(v.lang)) || matchingLanguage[0] || null;
     }
-    return voices.find(v => /^en-IE$/i.test(v.lang))
-      || voices.find(v => /^en-GB$/i.test(v.lang))
-      || voices.find(v => /^en/i.test(v.lang))
+    return matchingLanguage.find(v => /^en-IE$/i.test(v.lang))
+      || matchingLanguage.find(v => /^en-GB$/i.test(v.lang))
+      || matchingLanguage[0]
       || null;
   }
 
-  function speak(text, onDone, language = 'en-IE', statusElement = status, pauseDuration = 4000, pitch = 1) {
+  function speak(text, onDone, language = 'en-IE', statusElement = status, pauseDuration = 4000, pitch = 1, gender = 'female') {
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
       looping = false;
@@ -172,7 +181,7 @@
     utterance.lang = language;
     utterance.rate = 0.78;
     utterance.pitch = pitch;
-    const voice = chooseVoice(language);
+    const voice = chooseVoice(language, gender);
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
     utterance.onstart = () => { statusElement.textContent = 'Playing: ' + text; };
     utterance.onend = () => {
@@ -360,9 +369,9 @@
           if (!dialoguePlaying || token !== dialogueToken) return;
           // Short transition after the Russian translation, before the next English line.
           dialoguePauseTimeout = setTimeout(() => playDialogueLine(token, index + 1), 700);
-        }, 'ru-RU', dialogueStatus, 0, line.gender === 'female' ? 1.18 : 0.88);
+        }, 'ru-RU', dialogueStatus, 0, line.gender === 'female' ? 1.45 : 0.62, line.gender);
       }, 4000);
-    }, 'en-IE', dialogueStatus, 0, line.gender === 'female' ? 1.18 : 0.88);
+    }, 'en-IE', dialogueStatus, 0, line.gender === 'female' ? 1.45 : 0.62, line.gender);
   }
 
   playDialogueButton.addEventListener('click', () => {
