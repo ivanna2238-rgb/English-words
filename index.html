@@ -55,7 +55,7 @@
   </div>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="wordList"></div>
-  <p class="hint">The voice depends on the voices available on your phone. Irish English is preferred when available; otherwise a British English voice is used. If audio does not work, open this page in Chrome and check your phone's text-to-speech settings.</p>
+  <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка выше сначала проигрывает все фразы по порядку, затем запускает заранее записанный диалог.</p>
   </section>
   <section id="dialoguePage" hidden>
     <h1>Диалог: Погода в Ирландии</h1>
@@ -206,7 +206,7 @@
     utterance.onerror = () => {
       if (looping) { statusElement.textContent = 'Audio stopped. Check your phone’s text-to-speech settings.'; }
       looping = false;
-      loopButton.textContent = '🔁 Play all in a loop';
+      loopButton.textContent = '▶ Сначала фразы, затем диалог';
     };
     speechSynthesis.speak(utterance);
   }
@@ -255,7 +255,7 @@
     clearPauseTimers();
     looping = false;
     loopToken++;
-    loopButton.textContent = '🔁 Play all in a loop';
+    loopButton.textContent = '▶ Сначала фразы, затем диалог';
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     status.textContent = 'Stopped.';
   }
