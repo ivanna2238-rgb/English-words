@@ -71,5 +71,13 @@ jobs:
           git add audio/dialogue/*.mp3
           if ! git diff --cached --quiet; then
             git commit -m "Add generated dialogue audio clips"
-            git push
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push; then
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Could not push generated audio after retries"
+            exit 1
           fi
