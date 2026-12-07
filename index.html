@@ -161,7 +161,7 @@
       || null;
   }
 
-  function speak(text, onDone, language = 'en-IE', statusElement = status) {
+  function speak(text, onDone, language = 'en-IE', statusElement = status, pauseDuration = 4000) {
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
       looping = false;
@@ -178,8 +178,8 @@
     utterance.onend = () => {
       if (onDone) {
         clearPauseTimers();
-        // Fixed pause between the spoken phrase and its translation.
-        const pauseMs = 4000;
+        // Configurable pause after speech; dialogue controls its English-to-Russian pause separately.
+        const pauseMs = pauseDuration;
         const pauseEndsAt = Date.now() + pauseMs;
         const updatePauseStatus = () => {
           const secondsLeft = Math.max(0, Math.ceil((pauseEndsAt - Date.now()) / 1000));
@@ -363,9 +363,9 @@
           if (!dialoguePlaying || token !== dialogueToken) return;
           // Short transition after the Russian translation, before the next English line.
           dialoguePauseTimeout = setTimeout(() => playDialogueLine(token, index + 1), 700);
-        }, 'ru-RU', dialogueStatus);
+        }, 'ru-RU', dialogueStatus, 0);
       }, 4000);
-    }, 'en-IE', dialogueStatus);
+    }, 'en-IE', dialogueStatus, 0);
   }
 
   playDialogueButton.addEventListener('click', () => {
