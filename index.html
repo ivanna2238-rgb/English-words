@@ -4,44 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f4ee">
-<title>Anna's English — Listen</title>
+<title>Anna's English — Listen and Repeat</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px 16px; min-height: 100vh; background: #f7f4ee; color: #242424; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { max-width: 520px; margin: 0 auto; }
-  h1 { font-size: 1.65rem; margin: 8px 0 6px; }
-  .intro { color: #5d5d5d; margin: 0 0 24px; }
-  .phrase { background: white; border: 1px solid #e6e0d6; border-radius: 16px; padding: 20px; margin: 14px 0; box-shadow: 0 2px 8px #00000008; }
-  .english { font-size: 1.25rem; line-height: 1.45; margin: 0 0 16px; }
-  button { width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: #245b49; color: white; font-size: 1rem; font-weight: 650; cursor: pointer; }
+  body { margin: 0; padding: 20px 14px 36px; min-height: 100vh; background: #f7f4ee; color: #242424; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 620px; margin: 0 auto; }
+  h1 { font-size: 1.7rem; margin: 8px 0 6px; }
+  h2 { font-size: 1.15rem; margin: 26px 0 10px; }
+  .intro { color: #5d5d5d; margin: 0 0 18px; line-height: 1.5; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 22px; }
+  button { border: 0; border-radius: 12px; min-height: 48px; padding: 12px 14px; background: #245b49; color: white; font-size: 1rem; font-weight: 650; cursor: pointer; }
+  button.secondary { background: #5b625e; }
   button:focus-visible { outline: 3px solid #d29b35; outline-offset: 3px; }
   button:active { transform: scale(.99); }
+  .card { background: white; border: 1px solid #e6e0d6; border-radius: 16px; padding: 17px; margin: 12px 0; box-shadow: 0 2px 8px #00000008; }
+  .word { font-size: 1.25rem; font-weight: 750; margin: 0 0 4px; }
+  .translation { color: #5d5d5d; margin: 0 0 12px; }
+  .example { border-top: 1px solid #eee9e1; padding-top: 11px; margin-top: 11px; }
+  .english { font-size: 1.08rem; line-height: 1.45; margin: 0 0 5px; }
+  .ru { color: #666; font-size: .95rem; margin: 0 0 9px; }
+  .small-button { min-height: 40px; width: auto; padding: 9px 14px; font-size: .93rem; }
+  #status { min-height: 1.4em; font-size: .92rem; color: #444; margin: 12px 0; line-height: 1.5; }
   .hint { font-size: .9rem; color: #656565; margin-top: 22px; line-height: 1.5; }
-  #status { min-height: 1.3em; font-size: .9rem; color: #555; margin-top: 14px; }
+  @media (max-width: 390px) { .controls { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>My English phrases</h1>
-  <p class="intro">Tap a button to hear the phrase in English.</p>
-
-  <section class="phrase">
-    <p class="english" id="phrase1">I am afraid of dogs.</p>
-    <button type="button" data-speak="phrase1">▶ Listen</button>
-  </section>
-
-  <section class="phrase">
-    <p class="english" id="phrase2">He is careless today.</p>
-    <button type="button" data-speak="phrase2">▶ Listen</button>
-  </section>
-
+  <h1>My English words and phrases</h1>
+  <p class="intro">Listen to each word and example. The green button plays the whole list again and again until you press Stop.</p>
+  <div class="controls">
+    <button id="loopButton" type="button">🔁 Play all in a loop</button>
+    <button id="stopButton" class="secondary" type="button">■ Stop</button>
+  </div>
   <p id="status" role="status" aria-live="polite"></p>
-  <p class="hint">The voice depends on the voices available on your phone. If Irish English is available, it will be preferred; otherwise a British English voice will be used.</p>
+  <div id="wordList"></div>
+  <p class="hint">The voice depends on the voices available on your phone. Irish English is preferred when available; otherwise a British English voice is used. If audio does not work, open this page in Chrome and check your phone's text-to-speech settings.</p>
 </main>
 <script>
 (function () {
+  const entries = [
+    { word: "fair", translation: "справедливый; честный", examples: [
+      ["That is fair.", "Это справедливо."],
+      ["Be fair to everyone.", "Будь справедливым ко всем."]
+    ]},
+    { word: "fear", translation: "бояться; страх", examples: [
+      ["I fear dogs.", "Я боюсь собак."]
+    ]},
+    { word: "afraid", translation: "испуганный; бояться (обычно afraid of)", examples: [
+      ["I'm afraid of dogs.", "Я боюсь собак."],
+      ["I'm afraid of that dog.", "Я боюсь той собаки."],
+      ["I'm afraid.", "Мне страшно."]
+    ]},
+    { word: "careless", translation: "невнимательный; неосторожный", examples: [
+      ["He is careless today.", "Он сегодня невнимательный."],
+      ["He is careless behind the wheel today.", "Сегодня он невнимателен за рулём."],
+      ["He isn't paying attention while driving today.", "Сегодня он невнимателен во время вождения."]
+    ]},
+    { word: "driver", translation: "водитель", examples: [
+      ["He is a careless driver.", "Он невнимательный водитель."]
+    ]},
+    { word: "steering wheel", translation: "руль", examples: [
+      ["Hold the steering wheel.", "Держи руль."]
+    ]},
+    { word: "behind the wheel", translation: "за рулём", examples: [
+      ["He is careless behind the wheel.", "Он невнимателен за рулём."]
+    ]},
+    { word: "seat belt", translation: "ремень безопасности", examples: [
+      ["Put on your seat belt.", "Пристегни ремень безопасности."],
+      ["Fasten your seat belt.", "Пристегни ремень безопасности."],
+      ["The seat belt is fastened.", "Ремень безопасности пристёгнут."]
+    ]},
+    { word: "fasten", translation: "пристёгивать; закреплять", examples: [
+      ["Please fasten your seat belt.", "Пожалуйста, пристегни ремень безопасности."]
+    ]},
+    { word: "fasting", translation: "поститься; соблюдение поста", examples: [
+      ["She is fasting today.", "Она сегодня постится."]
+    ]},
+    { word: "keep", translation: "держать; хранить; соблюдать; оставаться", examples: [
+      ["I keep my phone in my bag.", "Я держу телефон в сумке."],
+      ["Please keep quiet.", "Пожалуйста, соблюдай тишину."],
+      ["They keep dogs at home.", "Они держат собак дома."],
+      ["Keep the door closed.", "Держи дверь закрытой."],
+      ["I try to keep calm.", "Я стараюсь сохранять спокойствие."]
+    ]},
+    { word: "kept", translation: "прошедшая форма глагола keep", examples: [
+      ["He kept his word.", "Он сдержал своё слово."],
+      ["She kept the secret.", "Она сохранила секрет."],
+      ["We kept the lights on.", "Мы оставили свет включённым."],
+      ["I kept the book for years.", "Я хранил книгу годами."],
+      ["They kept laughing.", "Они продолжали смеяться."]
+    ]}
+  ];
+
+  const list = document.getElementById('wordList');
   const status = document.getElementById('status');
+  const loopButton = document.getElementById('loopButton');
+  const stopButton = document.getElementById('stopButton');
+  let looping = false;
+  let loopToken = 0;
+
   function chooseVoice() {
     const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
     return voices.find(v => /^en-IE$/i.test(v.lang))
@@ -49,29 +112,102 @@
       || voices.find(v => /^en/i.test(v.lang))
       || null;
   }
-  function speak(text) {
+
+  function speak(text, onDone) {
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
+      looping = false;
+      loopButton.textContent = '🔁 Play all in a loop';
       return;
     }
-    speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-IE';
     utterance.rate = 0.78;
     utterance.pitch = 1;
     const voice = chooseVoice();
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
-    utterance.onstart = () => { status.textContent = 'Playing…'; };
-    utterance.onend = () => { status.textContent = ''; };
-    utterance.onerror = () => { status.textContent = 'Could not play audio. Check your phone’s text-to-speech settings.'; };
+    utterance.onstart = () => { status.textContent = 'Playing: ' + text; };
+    utterance.onend = () => { if (onDone) onDone(); };
+    utterance.onerror = () => {
+      if (looping) { status.textContent = 'Audio stopped. Check your phone’s text-to-speech settings.'; }
+      looping = false;
+      loopButton.textContent = '🔁 Play all in a loop';
+    };
     speechSynthesis.speak(utterance);
   }
-  document.querySelectorAll('[data-speak]').forEach(button => {
-    button.addEventListener('click', () => {
-      const phrase = document.getElementById(button.dataset.speak);
-      speak(phrase.textContent.trim());
+
+  entries.forEach((entry, index) => {
+    const card = document.createElement('section');
+    card.className = 'card';
+    const heading = document.createElement('p');
+    heading.className = 'word';
+    heading.textContent = entry.word;
+    const translation = document.createElement('p');
+    translation.className = 'translation';
+    translation.textContent = entry.translation;
+    card.append(heading, translation);
+    entry.examples.forEach(([english, russian]) => {
+      const example = document.createElement('div');
+      example.className = 'example';
+      const en = document.createElement('p');
+      en.className = 'english';
+      en.textContent = english;
+      const ru = document.createElement('p');
+      ru.className = 'ru';
+      ru.textContent = russian;
+      const button = document.createElement('button');
+      button.className = 'small-button';
+      button.type = 'button';
+      button.textContent = '▶ Listen';
+      button.addEventListener('click', () => {
+        stopLoop();
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        speak(entry.word + '. ' + english);
+      });
+      example.append(en, ru, button);
+      card.append(example);
     });
+    list.append(card);
   });
+
+  function stopLoop() {
+    looping = false;
+    loopToken++;
+    loopButton.textContent = '🔁 Play all in a loop';
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    status.textContent = 'Stopped.';
+  }
+
+  function getAllTexts() {
+    const texts = [];
+    entries.forEach(entry => {
+      texts.push(entry.word);
+      entry.examples.forEach(example => texts.push(example[0]));
+    });
+    return texts;
+  }
+
+  function playSequence(token, texts, index) {
+    if (!looping || token !== loopToken) return;
+    if (index >= texts.length) index = 0;
+    speak(texts[index], () => {
+      if (looping && token === loopToken) playSequence(token, texts, index + 1);
+    });
+  }
+
+  loopButton.addEventListener('click', () => {
+    if (looping) { stopLoop(); return; }
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
+      return;
+    }
+    speechSynthesis.cancel();
+    looping = true;
+    loopToken++;
+    loopButton.textContent = '⏸ Stop the loop';
+    playSequence(loopToken, getAllTexts(), 0);
+  });
+  stopButton.addEventListener('click', stopLoop);
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
 })();
 </script>
