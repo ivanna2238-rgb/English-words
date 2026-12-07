@@ -11,7 +11,11 @@
   body { margin: 0; padding: 20px 14px 36px; min-height: 100vh; background: #f7f4ee; color: #242424; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   main { max-width: 620px; margin: 0 auto; }
   h1 { font-size: 1.7rem; margin: 8px 0 6px; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
+  .text-line { background: white; border: 1px solid #e6e0d6; border-radius: 14px; padding: 14px; margin: 10px 0; }
+  .text-line .english { font-weight: 650; }
+  .text-line .ru { margin-bottom: 0; }
+  @media (max-width: 390px) { .tabs button { padding: 10px 6px; font-size: .9rem; } }
   .tabs button { background: #dedbd3; color: #292929; }
   .tabs button.active { background: #245b49; color: white; }
   .dialogue-line { background: white; border: 1px solid #e6e0d6; border-radius: 14px; padding: 14px; margin: 10px 0; }
@@ -45,6 +49,7 @@
   <nav class="tabs" aria-label="Разделы">
     <button id="phrasesTab" class="active" type="button" aria-current="page">Фразы</button>
     <button id="dialogueTab" type="button">Диалог</button>
+    <button id="textsTab" type="button">Тексты</button>
   </nav>
   <section id="phrasesPage">
   <h1>Фразы</h1>
@@ -56,6 +61,16 @@
   <p id="status" role="status" aria-live="polite"></p>
   <div id="wordList"></div>
   <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка выше сначала проигрывает все фразы по порядку, затем запускает диалог тем же голосовым движком телефона.</p>
+  </section>
+  <section id="textsPage" hidden>
+    <h1>Тексты</h1>
+    <p class="intro">Birthday Party — английское предложение, затем русский перевод. Между предложениями короткая пауза.</p>
+    <div class="dialogue-actions">
+      <button id="playText" type="button">▶ Слушать текст</button>
+      <button id="stopText" class="secondary" type="button">■ Стоп</button>
+    </div>
+    <p id="textStatus" role="status" aria-live="polite"></p>
+    <div id="textList"></div>
   </section>
   <section id="dialoguePage" hidden>
     <h1>Диалог: Погода в Ирландии</h1>
@@ -308,6 +323,53 @@
 
   const phrasesTab = document.getElementById('phrasesTab');
   const dialogueTab = document.getElementById('dialogueTab');
+
+  const textsTab = document.getElementById('textsTab');
+  const textsPage = document.getElementById('textsPage');
+  const textList = document.getElementById('textList');
+  const playTextButton = document.getElementById('playText');
+  const stopTextButton = document.getElementById('stopText');
+  const textStatus = document.getElementById('textStatus');
+  let textPlaying = false;
+  let textToken = 0;
+  let textPauseTimeout = null;
+  const birthdayText = [
+    ["My housemate had a birthday party yesterday.", "У моей соседки по дому вчера был день рождения."],
+    ["It started at 3 p.m.", "Он начался в 3 часа дня."],
+    ["The weather was very good.", "Погода была очень хорошая."],
+    ["Vitaly and his wife came to the party.", "Виталий и его жена пришли на праздник."],
+    ["He gave Olya a bunch of flowers.", "Он подарил Оле букет цветов."],
+    ["He bought the flowers in Woodies.", "Он купил цветы в магазине Woodies."],
+    ["They cost 20 euros.", "Они стоили 20 евро."],
+    ["We drank red wine and juice.", "Мы пили красное вино и сок."],
+    ["We ate a lot of delicious food.", "Мы ели много вкусной еды."],
+    ["Olya made delicious food.", "Оля приготовила вкусную еду."],
+    ["We met our friends there.", "Мы встретили там наших друзей."],
+    ["Olya wore a yellow blouse and black trousers.", "Оля была в жёлтой блузке и чёрных брюках."],
+    ["We sat at the table in the sunroom.", "Мы сидели за столом в солнечной комнате."],
+    ["We felt very warm and comfortable.", "Нам было очень тепло и уютно."],
+    ["Hannah stood near the window.", "Ханна стояла возле окна."],
+    ["After that we went into the dining room.", "После этого мы пошли в столовую."],
+    ["We saw the lake from the window.", "Мы увидели озеро из окна."],
+    ["We heard the water flowing in the stream.", "Мы слышали, как вода течёт в ручье."],
+    ["We heard the birds singing and the donkey braying.", "Мы слышали, как поют птицы и кричит осёл."],
+    ["We thought the place was beautiful.", "Мы подумали, что это место очень красивое."],
+    ["We left at around 8 p.m.", "Мы ушли примерно в 8 вечера."],
+    ["We put on our jackets.", "Мы надели куртки."]
+  ];
+  birthdayText.forEach(([english, russian]) => {
+    const card = document.createElement('article');
+    card.className = 'text-line';
+    const en = document.createElement('p');
+    en.className = 'english';
+    en.textContent = english;
+    const ru = document.createElement('p');
+    ru.className = 'ru';
+    ru.textContent = russian;
+    card.append(en, ru);
+    textList.append(card);
+  });
+
   const phrasesPage = document.getElementById('phrasesPage');
   const dialoguePage = document.getElementById('dialoguePage');
   const dialogueList = document.getElementById('dialogueList');
@@ -344,17 +406,23 @@
 
   function switchTab(tab) {
     const showDialogue = tab === 'dialogue';
-    phrasesPage.hidden = showDialogue;
+    const showTexts = tab === 'texts';
+    phrasesPage.hidden = showDialogue || showTexts;
     dialoguePage.hidden = !showDialogue;
-    phrasesTab.classList.toggle('active', !showDialogue);
+    textsPage.hidden = !showTexts;
+    phrasesTab.classList.toggle('active', !showDialogue && !showTexts);
     dialogueTab.classList.toggle('active', showDialogue);
-    phrasesTab.setAttribute('aria-current', showDialogue ? 'false' : 'page');
+    textsTab.classList.toggle('active', showTexts);
+    phrasesTab.setAttribute('aria-current', !showDialogue && !showTexts ? 'page' : 'false');
     dialogueTab.setAttribute('aria-current', showDialogue ? 'page' : 'false');
-    if (showDialogue) stopLoop();
-    else stopDialogue();
+    textsTab.setAttribute('aria-current', showTexts ? 'page' : 'false');
+    if (showDialogue || showTexts) stopLoop();
+    if (showDialogue || showTexts) stopDialogue();
+    if (showTexts || showDialogue) stopText();
   }
   phrasesTab.addEventListener('click', () => switchTab('phrases'));
   dialogueTab.addEventListener('click', () => switchTab('dialogue'));
+  textsTab.addEventListener('click', () => switchTab('texts'));
 
   function stopDialogue() {
     dialoguePlaying = false;
@@ -407,6 +475,55 @@
 
   playDialogueButton.addEventListener('click', startDialoguePlayback);
   stopDialogueButton.addEventListener('click', stopDialogue);
+
+
+  function stopText() {
+    textPlaying = false;
+    textToken++;
+    if (textPauseTimeout !== null) clearTimeout(textPauseTimeout);
+    textPauseTimeout = null;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    textStatus.textContent = 'Остановлено.';
+    playTextButton.textContent = '▶ Слушать текст';
+  }
+
+  function playTextLine(token, index) {
+    if (!textPlaying || token !== textToken) return;
+    if (index >= birthdayText.length) {
+      textPlaying = false;
+      playTextButton.textContent = '▶ Слушать текст';
+      textStatus.textContent = 'Текст завершён.';
+      return;
+    }
+    const pair = birthdayText[index];
+    textStatus.textContent = 'Английское предложение ' + (index + 1) + ' из ' + birthdayText.length;
+    speak(pair[0], () => {
+      if (!textPlaying || token !== textToken) return;
+      textPauseTimeout = setTimeout(() => {
+        textPauseTimeout = null;
+        if (!textPlaying || token !== textToken) return;
+        textStatus.textContent = 'Русский перевод ' + (index + 1) + ' из ' + birthdayText.length;
+        speak(pair[1], () => {
+          if (!textPlaying || token !== textToken) return;
+          textPauseTimeout = setTimeout(() => {
+            textPauseTimeout = null;
+            playTextLine(token, index + 1);
+          }, 1000);
+        }, 'ru-RU', textStatus, 0, 1, 'female');
+      }, 1000);
+    }, 'en-IE', textStatus, 0, 1, 'female');
+  }
+
+  playTextButton.addEventListener('click', () => {
+    stopLoop();
+    stopDialogue();
+    stopText();
+    textPlaying = true;
+    const token = textToken;
+    playTextButton.textContent = '⏸ Идёт текст…';
+    playTextLine(token, 0);
+  });
+  stopTextButton.addEventListener('click', stopText);
 
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
 })();
