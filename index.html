@@ -55,11 +55,11 @@
   </div>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="wordList"></div>
-  <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка выше сначала проигрывает все фразы по порядку, затем запускает заранее записанный диалог.</p>
+  <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка выше сначала проигрывает все фразы по порядку, затем запускает диалог тем же голосовым движком телефона.</p>
   </section>
   <section id="dialoguePage" hidden>
     <h1>Диалог: Погода в Ирландии</h1>
-    <p class="intro">Заранее созданные аудиозаписи: английская фраза, пауза 4 секунды, затем русский перевод.</p>
+    <p class="intro">Озвучивание тем же голосовым движком, что и во вкладке «Фразы»: английская фраза, пауза 4 секунды, затем русский перевод.</p>
     <div class="dialogue-actions">
       <button id="playDialogue" type="button">▶ Слушать диалог</button>
       <button id="stopDialogue" class="secondary" type="button">■ Стоп</button>
@@ -371,26 +371,6 @@
     if (playDialogueButton) playDialogueButton.textContent = '▶ Слушать диалог';
   }
 
-  function playDialogueClip(filename, token, onEnded) {
-    if (!dialoguePlaying || token !== dialogueToken) return;
-    const audio = new Audio('audio/dialogue/' + filename);
-    activeDialogueAudio = audio;
-    audio.onended = () => {
-      if (activeDialogueAudio === audio) activeDialogueAudio = null;
-      if (dialoguePlaying && token === dialogueToken && onEnded) onEnded();
-    };
-    audio.onerror = () => {
-      if (!dialoguePlaying || token !== dialogueToken) return;
-      dialogueStatus.textContent = 'Аудиофайл пока недоступен. Подожди, пока GitHub создаст записи, и обнови страницу.';
-      stopDialogue();
-    };
-    audio.play().catch(() => {
-      if (!dialoguePlaying || token !== dialogueToken) return;
-      dialogueStatus.textContent = 'Не удалось запустить аудио. Нажми «Слушать диалог» ещё раз.';
-      stopDialogue();
-    });
-  }
-
   function playDialogueLine(token, index) {
     if (!dialoguePlaying || token !== dialogueToken) return;
     if (index >= dialogue.length) {
@@ -400,21 +380,20 @@
       return;
     }
     const line = dialogue[index];
-    const number = String(index + 1).padStart(2, '0');
     dialogueStatus.textContent = 'Английская фраза ' + (index + 1) + ' из ' + dialogue.length;
-    playDialogueClip('line-' + number + '-en.mp3', token, () => {
+    // Use the same browser speech engine as the first tab, rather than robotic prerecorded MP3s.
+    // One female voice is used throughout, with a four-second pause before each translation.
+    speak(line.en, () => {
       if (!dialoguePlaying || token !== dialogueToken) return;
-      dialogueStatus.textContent = 'Пауза 4 секунды перед русским переводом…';
-      dialoguePauseTimeout = setTimeout(() => {
-        dialoguePauseTimeout = null;
+      dialogueStatus.textContent = 'Русский перевод ' + (index + 1) + ' из ' + dialogue.length;
+      speak(line.ru, () => {
         if (!dialoguePlaying || token !== dialogueToken) return;
-        dialogueStatus.textContent = 'Русский перевод ' + (index + 1) + ' из ' + dialogue.length;
-        playDialogueClip('line-' + number + '-ru.mp3', token, () => {
-          if (!dialoguePlaying || token !== dialogueToken) return;
-          dialoguePauseTimeout = setTimeout(() => playDialogueLine(token, index + 1), 700);
-        });
-      }, 4000);
-    });
+        dialoguePauseTimeout = setTimeout(() => {
+          dialoguePauseTimeout = null;
+          playDialogueLine(token, index + 1);
+        }, 700);
+      }, 'ru-RU', dialogueStatus, 0, 1, 'female');
+    }, 'en-IE', dialogueStatus, 4000, 1, 'female');
   }
 
   function startDialoguePlayback() {
