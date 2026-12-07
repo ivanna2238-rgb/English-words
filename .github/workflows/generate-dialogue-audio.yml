@@ -53,14 +53,33 @@ jobs:
           }
 
           async def main():
+              import asyncio
               outdir = Path("audio/dialogue")
               outdir.mkdir(parents=True, exist_ok=True)
               for i, (gender, en, ru) in enumerate(lines, 1):
                   for lang, text in (("en", en), ("ru", ru)):
                       target = outdir / f"line-{i:02d}-{lang}.mp3"
                       voice = VOICES[(lang, gender)]
-                      await edge_tts.Communicate(text, voice).save(str(target))
-                      print(f"Generated {target} using {voice}")
+                      # Retry transient connection/rate-limit errors. Keep an existing
+                      # clip as a fallback so one failed request never blocks the whole set.
+                      for attempt in range(1, 4):
+                          temp_target = target.with_suffix(".new.mp3")
+                          try:
+                              await edge_tts.Communicate(text, voice).save(str(temp_target))
+                              temp_target.replace(target)
+                              print(f"Generated {target} using {voice}")
+                              break
+                          except Exception as exc:
+                              if temp_target.exists():
+                                  temp_target.unlink()
+                              print(f"Attempt {attempt} failed for {target}: {exc}")
+                              if attempt == 3:
+                                  if not target.exists():
+                                      raise
+                                  print(f"Keeping existing fallback audio for {target}")
+                              else:
+                                  await asyncio.sleep(2 * attempt)
+                      await asyncio.sleep(1)
 
           asyncio.run(main())
           PY
