@@ -55,18 +55,18 @@
   <h1>Фразы</h1>
   <p class="intro">Listen to each word and example. Кнопка запускает бесконечный цикл: текущая вкладка → следующая вкладка → следующая вкладка → снова по кругу.</p>
   <div class="controls">
-    <button id="loopButton" type="button">▶ Цикл: фразы → диалог → тексты</button>
+    <button id="loopButton" type="button">▶ Цикл: фразы → тексты → диалог</button>
     <button id="stopButton" class="secondary" type="button">■ Стоп</button>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="wordList"></div>
-  <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка запускает непрерывный цикл вкладок: фразы → диалог → тексты → снова фразы.</p>
+  <p class="hint">Отдельные примеры озвучиваются телефоном. Кнопка запускает непрерывный цикл вкладок: фразы → тексты → диалог → снова фразы.</p>
   </section>
   <section id="textsPage" hidden>
     <h1>Тексты</h1>
     <p class="intro">Birthday Party — английское предложение, затем русский перевод. Между предложениями короткая пауза.</p>
     <div class="dialogue-actions">
-      <button id="playText" type="button">▶ Цикл: тексты → фразы → диалог</button>
+      <button id="playText" type="button">▶ Цикл: тексты → диалог → фразы</button>
       <button id="stopText" class="secondary" type="button">■ Стоп</button>
     </div>
     <p id="textStatus" role="status" aria-live="polite"></p>
@@ -76,7 +76,7 @@
     <h1>Диалог: Погода в Ирландии</h1>
     <p class="intro">Озвучивание тем же голосовым движком, что и во вкладке «Фразы»: английская фраза, пауза 4 секунды, затем русский перевод.</p>
     <div class="dialogue-actions">
-      <button id="playDialogue" type="button">▶ Цикл: диалог → тексты → фразы</button>
+      <button id="playDialogue" type="button">▶ Цикл: диалог → фразы → тексты</button>
       <button id="stopDialogue" class="secondary" type="button">■ Стоп</button>
     </div>
     <p id="dialogueStatus" role="status" aria-live="polite"></p>
@@ -190,7 +190,7 @@
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       status.textContent = 'Speech is not supported by this browser. Try opening the page in Chrome.';
       looping = false;
-      loopButton.textContent = '▶ Сначала фразы, затем диалог';
+      loopButton.textContent = '▶ Цикл: фразы → тексты → диалог';
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
@@ -219,9 +219,10 @@
       }
     };
     utterance.onerror = () => {
+      if (cycleActive) { stopCycle(); return; }
       if (looping) { statusElement.textContent = 'Audio stopped. Check your phone’s text-to-speech settings.'; }
       looping = false;
-      loopButton.textContent = '▶ Сначала фразы, затем диалог';
+      loopButton.textContent = '▶ Цикл: фразы → тексты → диалог';
     };
     speechSynthesis.speak(utterance);
   }
@@ -487,7 +488,7 @@
 
   let cycleActive = false;
   let cycleToken = 0;
-  const cycleOrder = ['phrases', 'dialogue', 'texts'];
+  const cycleOrder = ['phrases', 'texts', 'dialogue'];
   function setCycleButtons(active, currentTab) {
     loopButton.textContent = active && currentTab === 'phrases' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: фразы → диалог → тексты';
     playDialogueButton.textContent = active && currentTab === 'dialogue' ? '⏸ Цикл идёт — Стоп' : '▶ Цикл: диалог → тексты → фразы';
