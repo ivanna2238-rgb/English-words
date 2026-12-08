@@ -73,8 +73,8 @@
     <div id="textList"></div>
   </section>
   <section id="dialoguePage" hidden>
-    <h1>Диалог: Погода в Ирландии</h1>
-    <p class="intro">Озвучивание тем же голосовым движком, что и во вкладке «Фразы»: английская фраза, пауза 4 секунды, затем русский перевод.</p>
+    <h1>Диалоги</h1>
+    <p class="intro">Английская реплика, затем русский перевод. Пауза 4 секунды помогает повторить английскую фразу. Новые диалоги добавляются в этот раздел.</p>
     <div class="dialogue-actions">
       <button id="playDialogue" type="button">▶ Цикл: диалог → фразы → тексты</button>
       <button id="stopDialogue" class="secondary" type="button">■ Стоп</button>
@@ -416,6 +416,32 @@
   const stopDialogueButton = document.getElementById('stopDialogue');
 
   const dialogue = [
+    { speaker: 'Anna', en: "I'm glad to see you! How are you?", ru: 'Я рада тебя видеть! Как дела?' },
+    { speaker: 'Mary', en: "I'm fine, thank you. I'm happy to be here in Terryglass.", ru: 'У меня всё хорошо, спасибо. Я рада быть здесь, в Терригласе.' },
+    { speaker: 'Anna', en: "I'm happy you're here! There are so many beautiful places in Terryglass.", ru: 'Я рада, что ты приехала! В Терригласе так много красивых мест.' },
+    { speaker: 'Mary', en: "Yes, it's a lovely village!", ru: 'Да, это прекрасная деревня!' },
+    { speaker: 'Anna', en: "Let's go for a walk by the lake. The sunset is beautiful here in the evening.", ru: 'Давай прогуляемся у озера. Вечером здесь очень красивый закат.' },
+    { speaker: 'Mary', en: "That sounds lovely! What is a sunset?", ru: 'Звучит замечательно! Что такое sunset?' },
+    { speaker: 'Anna', en: "A sunset is when the sun goes down in the evening.", ru: 'Закат — это когда вечером солнце опускается за горизонт.' },
+    { speaker: 'Mary', en: "Oh, I understand now! Let's enjoy the sunset together.", ru: 'А, теперь я понимаю! Давай вместе полюбуемся закатом.' },
+    { speaker: 'Anna', en: "Look! Terryglass is full of fairy lights at the moment!", ru: 'Посмотри! Сейчас весь Терригласс в рождественских огнях!' },
+    { speaker: 'Mary', en: "Sorry, I don't understand. What are fairy lights?", ru: 'Извини, я не понимаю. Что такое fairy lights?' },
+    { speaker: 'Anna', en: "They are small decorative lights. People use them at Christmas.", ru: 'Это маленькие декоративные огоньки. Люди используют их на Рождество.' },
+    { speaker: 'Mary', en: "Oh, I see! They look beautiful!", ru: 'А, понятно! Они очень красиво выглядят!' },
+    { speaker: 'Anna', en: "After our walk, let's have a cup of coffee.", ru: 'После прогулки давай выпьем по чашечке кофе.' },
+    { speaker: 'Mary', en: "Great idea! Where shall we go?", ru: 'Отличная идея! Куда пойдём?' },
+    { speaker: 'Anna', en: "Let's go to the restaurant where I work.", ru: 'Давай пойдём в ресторан, где я работаю.' },
+    { speaker: 'Mary', en: "Is it decorated for Christmas?", ru: 'Его украсили к Рождеству?' },
+    { speaker: 'Anna', en: "Yes! They've put up a beautiful Christmas tree, and the restaurant looks lovely.", ru: 'Да! Они поставили красивую рождественскую ёлку, и ресторан выглядит прекрасно.' },
+    { speaker: 'Mary', en: "Wonderful! Is the coffee good there?", ru: 'Замечательно! А кофе там вкусный?' },
+    { speaker: 'Anna', en: "Yes, they make really good coffee, and they have delicious desserts too.", ru: 'Да, там готовят очень вкусный кофе, и у них есть замечательные десерты.' },
+    { speaker: 'Mary', en: "I'd love a cup of coffee and something sweet!", ru: 'Я бы с удовольствием выпила кофе и съела что-нибудь сладкое!' },
+    { speaker: 'Anna', en: "I'm sorry, but I don't have much time today. I have to leave at seven o'clock.", ru: 'Извини, но у меня сегодня не очень много времени. Мне нужно уйти в семь часов.' },
+    { speaker: 'Mary', en: "That's all right! We can have coffee before seven.", ru: 'Ничего страшного! Мы можем выпить кофе до семи.' },
+    { speaker: 'Anna', en: "Perfect! Let's enjoy our walk and then have some coffee.", ru: 'Отлично! Давай насладимся прогулкой, а потом выпьем кофе.' },
+    { speaker: 'Mary', en: "Thank you for showing me around Terryglass!", ru: 'Спасибо, что показываешь мне Терригласс!' },
+    { speaker: 'Anna', en: "You're welcome! I'm happy to show you my favourite places.", ru: 'Не за что! Я рада показать тебе мои любимые места.' },
+    { gender: 'female', en: 'So, do we take an umbrella? We are in Ireland.', ru: 'Ну что, берём зонт? Мы же в Ирландии.' },
     { gender: 'female', en: 'So, do we take an umbrella? We are in Ireland.', ru: 'Ну что, берём зонт? Мы же в Ирландии.' },
     { gender: 'male', en: 'No, the weather is good today.', ru: 'Да нет, сегодня обещали хорошую погоду.' },
     { gender: 'female', en: 'Are you sure? It can rain any minute here.', ru: 'Ты уверен? Здесь дождь может начаться в любую минуту.' },
@@ -433,6 +459,12 @@
   dialogue.forEach((line, index) => {
     const card = document.createElement('article');
     card.className = 'dialogue-line';
+    if (line.speaker) {
+      const speaker = document.createElement('p');
+      speaker.className = 'speaker';
+      speaker.textContent = line.speaker;
+      card.append(speaker);
+    }
     const en = document.createElement('p');
     en.className = 'english';
     en.textContent = line.en;
