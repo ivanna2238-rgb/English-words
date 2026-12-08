@@ -356,7 +356,7 @@
   function playSequence(token, texts, index) {
     if (!looping || token !== loopToken) return;
     if (index >= texts.length) { runCycleSection('phrases', token); return; }
-    speak(texts[index], () => { if (looping && token === loopToken) playSequence(token, texts, index + 1); }, 'en-IE', status, 1200);
+    speak(texts[index], () => { if (looping && token === loopToken) playSequence(token, texts, index + 1); }, 'en-IE', status, 5000);
   }
   loopButton.addEventListener('click', () => startCycle('phrases'));
   stopButton.addEventListener('click', stopCycle);
@@ -599,7 +599,7 @@
   function playCyclePhrase(token, items, index, sequence) {
     if (!cycleActive || token !== cycleToken) return;
     if (index >= items.length) { continueCycle(token, sequence); return; }
-    speak(items[index], () => playCyclePhrase(token, items, index + 1, sequence), 'en-IE', status, 1200);
+    speak(items[index], () => playCyclePhrase(token, items, index + 1, sequence), 'en-IE', status, 5000);
   }
   function playCycleDialogue(token, index, sequence) {
     if (!cycleActive || token !== cycleToken) return;
