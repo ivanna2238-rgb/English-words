@@ -410,6 +410,15 @@
   let textPlaying = false;
   let textToken = 0;
   let textPauseTimeout = null;
+  const pilgrimageText = [
+    { words: [["October", "[ɒkˈtəʊbə]", "октябрь"], ["visited", "[ˈvɪzɪtɪd]", "посетила"], ["Jerusalem", "[dʒəˈruːsələm]", "Иерусалим"], ["Bethlehem", "[ˈbeθlɪhɛm]", "Вифлеем"], ["pilgrimage", "[ˈpɪlɡrɪmɪdʒ]", "паломничество"]], en: "In October, I visited Jerusalem and Bethlehem on a pilgrimage.", ru: "В октябре я посетила Иерусалим и Вифлеем во время паломничества." },
+    { words: [["trip", "[trɪp]", "поездка"], ["dreamed of", "[driːmd əv]", "мечтала о"], ["for a long time", "[fər ə lɒŋ taɪm]", "долгое время"]], en: "It was a trip I had dreamed of for a long time.", ru: "Это была поездка, о которой я давно мечтала." },
+    { words: [["supposed to", "[səˈpəʊzd tə]", "должна была"], ["March", "[mɑːtʃ]", "март"], ["war", "[wɔː]", "война"], ["started", "[ˈstɑːtɪd]", "началась"], ["couldn't", "[ˈkʊdnt]", "не смогла"]], en: "I was supposed to go in March, but the war started in Israel, so I couldn't go.", ru: "Я должна была поехать в марте, но в Израиле началась война, поэтому я не смогла поехать." },
+    { words: [["finally", "[ˈfaɪnəli]", "наконец"], ["dream", "[driːm]", "мечта"], ["came true", "[keɪm truː]", "сбылась"]], en: "Finally, in October, my dream came true.", ru: "Наконец в октябре моя мечта сбылась." },
+    { words: [["Shepherds' Fields", "[ˈʃepədz fiːldz]", "Пастушьи поля"], ["Church", "[tʃɜːtʃ]", "церковь; храм"], ["Nativity", "[nəˈtɪvɪti]", "Рождество"]], en: "I visited the Shepherds' Fields and the Church of the Nativity in Bethlehem.", ru: "Я посетила Пастушьи поля и храм Рождества Христова в Вифлееме." },
+    { words: [["also", "[ˈɔːlsəʊ]", "также"], ["bathed", "[beɪðd]", "купались; окунулись"], ["River Jordan", "[ˌrɪvə ˈdʒɔːdən]", "река Иордан"], ["holy places", "[ˈhəʊli ˈpleɪsɪz]", "святые места"]], en: "We also bathed in the River Jordan and visited many other holy places.", ru: "Мы также окунулись в реку Иордан и посетили много других святых мест." },
+    { words: [["special", "[ˈspeʃəl]", "особенный"], ["unforgettable", "[ˌʌnfəˈɡetəbəl]", "незабываемый"], ["experience", "[ɪkˈspɪəriəns]", "опыт; переживание"]], en: "It was a very special and unforgettable experience for me.", ru: "Для меня это был очень особенный и незабываемый опыт." }
+  ];
   const birthdayText = [
     ["My housemate had a birthday party yesterday.", "У моей соседки по дому вчера был день рождения."],
     ["It started at 3 p.m.", "Он начался в 3 часа дня."],
@@ -434,6 +443,28 @@
     ["We left at around 8 p.m.", "Мы ушли примерно в 8 вечера."],
     ["We put on our jackets.", "Мы надели куртки."]
   ];
+  pilgrimageText.forEach((item) => {
+    const card = document.createElement('article');
+    card.className = 'text-line';
+    const title = document.createElement('p');
+    title.className = 'english';
+    title.textContent = 'Words to learn';
+    card.append(title);
+    item.words.forEach(([word, pronunciation, meaning]) => {
+      const vocab = document.createElement('p');
+      vocab.className = 'ru';
+      vocab.textContent = word + ' — ' + pronunciation + ' — ' + meaning;
+      card.append(vocab);
+    });
+    const en = document.createElement('p');
+    en.className = 'english';
+    en.textContent = item.en;
+    const ru = document.createElement('p');
+    ru.className = 'ru';
+    ru.textContent = item.ru;
+    card.append(en, ru);
+    textList.append(card);
+  });
   birthdayText.forEach(([english, russian]) => {
     const card = document.createElement('article');
     card.className = 'text-line';
