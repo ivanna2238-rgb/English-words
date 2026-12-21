@@ -64,7 +64,7 @@
   </section>
   <section id="textsPage" hidden>
     <h1>Тексты</h1>
-    <p class="intro">Birthday Party — английское предложение, затем русский перевод. Между предложениями короткая пауза.</p>
+    <p class="intro">Тексты для повторения: английское предложение — пауза, чтобы повторить — русский перевод — то же английское предложение ещё раз — пауза для повторения.</p>
     <div class="dialogue-actions">
       <button id="playText" type="button">▶ Цикл: тексты → диалог → фразы</button>
       <button id="stopText" class="secondary" type="button">■ Стоп</button>
@@ -501,6 +501,20 @@
     { words: [["special", "[ˈspeʃəl]", "особенный"], ["unforgettable", "[ˌʌnfəˈɡetəbəl]", "незабываемый"], ["experience", "[ɪkˈspɪəriəns]", "опыт; переживание"]], en: "It was a very special and unforgettable experience for me.", ru: "Для меня это был очень особенный и незабываемый опыт." }
   ];
   const birthdayText = [
+    ["Last week, my children and I went on a little Christmas trip.", "На прошлой неделе мы с детьми отправились в небольшое рождественское путешествие."],
+    ["We spent three lovely days together.", "Мы провели вместе три замечательных дня."],
+    ["We went to Bray to see the ballet Romeo and Juliet.", "Мы поехали в Брей посмотреть балет «Ромео и Джульетта»."],
+    ["I know this ballet well because the composer is Sergei Prokofiev.", "Я хорошо знаю этот балет, потому что его композитор — Сергей Прокофьев."],
+    ["We stayed near Bray for the night.", "Мы остановились на ночь недалеко от Брея."],
+    ["We walked around Bray.", "Мы гуляли по Брею."],
+    ["We also visited Glendalough. It is a beautiful place in the mountains.", "Мы также посетили Глендалох. Это красивое место в горах."],
+    ["We listened to Enya's music in the car.", "Мы слушали музыку Энии в машине."],
+    ["We went to Killiney to see Enya's castle, Manderley.", "Мы поехали в Киллини, чтобы увидеть замок Энии, Мандерли."],
+    ["We saw the castle from far away.", "Мы увидели замок издалека."],
+    ["In Dublin, we had lunch in a seafood restaurant.", "В Дублине мы обедали в ресторане морепродуктов."],
+    ["We tried different seafood dishes and talked a lot.", "Мы попробовали разные блюда из морепродуктов и много разговаривали."],
+    ["I was very happy to spend these three days with my children.", "Я была очень счастлива провести эти три дня с моими детьми."],
+    ["It was a lovely Christmas trip.", "Это было прекрасное рождественское путешествие."],
     ["My housemate had a birthday party yesterday.", "У моей соседки по дому вчера был день рождения."],
     ["It started at 3 p.m.", "Он начался в 3 часа дня."],
     ["The weather was very good.", "Погода была очень хорошая."],
@@ -551,11 +565,14 @@
     card.className = 'text-line';
     const en = document.createElement('p');
     en.className = 'english';
-    en.textContent = english;
+    en.textContent = english + '  (пауза — повтори)';
     const ru = document.createElement('p');
     ru.className = 'ru';
     ru.textContent = russian;
-    card.append(en, ru);
+    const enAgain = document.createElement('p');
+    enAgain.className = 'english';
+    enAgain.textContent = english + '  (пауза — повтори ещё раз)';
+    card.append(en, ru, enAgain);
     textList.append(card);
   });
 
@@ -725,11 +742,19 @@
           if (!textPlaying || token !== textToken) return;
           textPauseTimeout = setTimeout(() => {
             textPauseTimeout = null;
-            playTextLine(token, index + 1);
-          }, 1000);
+            if (!textPlaying || token !== textToken) return;
+            textStatus.textContent = 'Повтори английское предложение ' + (index + 1) + ' из ' + birthdayText.length;
+            speak(pair[0], () => {
+              if (!textPlaying || token !== textToken) return;
+              textPauseTimeout = setTimeout(() => {
+                textPauseTimeout = null;
+                playTextLine(token, index + 1);
+              }, 4000);
+            }, 'en-IE', textStatus, 4000, 1, 'female');
+          }, 500);
         }, 'ru-RU', textStatus, 0, 1, 'female');
-      }, 1000);
-    }, 'en-IE', textStatus, 0, 1, 'female');
+      }, 4000);
+    }, 'en-IE', textStatus, 4000, 1, 'female');
   }
 
   playTextButton.addEventListener('click', () => startCycle('texts'));
@@ -799,9 +824,17 @@
       if (!cycleActive || token !== cycleToken) return;
       setTimeout(() => {
         if (!cycleActive || token !== cycleToken) return;
-        speak(pair[1], () => { if (cycleActive && token === cycleToken) setTimeout(() => playCycleText(token, index + 1, sequence), 1000); }, 'ru-RU', textStatus, 0, 1, 'female');
-      }, 1000);
-    }, 'en-IE', textStatus, 0, 1, 'female');
+        speak(pair[1], () => {
+          if (!cycleActive || token !== cycleToken) return;
+          setTimeout(() => {
+            if (!cycleActive || token !== cycleToken) return;
+            speak(pair[0], () => {
+              if (cycleActive && token === cycleToken) setTimeout(() => playCycleText(token, index + 1, sequence), 4000);
+            }, 'en-IE', textStatus, 4000, 1, 'female');
+          }, 500);
+        }, 'ru-RU', textStatus, 0, 1, 'female');
+      }, 4000);
+    }, 'en-IE', textStatus, 4000, 1, 'female');
   }
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
 })();
