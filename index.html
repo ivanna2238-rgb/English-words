@@ -12,6 +12,7 @@
   main { max-width: 620px; margin: 0 auto; }
   h1 { font-size: 1.7rem; margin: 8px 0 6px; }
   .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
+  .text-section-title { font-size: 1.15rem; margin: 20px 0 10px; }
   .text-line { background: white; border: 1px solid #e6e0d6; border-radius: 14px; padding: 14px; margin: 10px 0; }
   .text-line .english { font-weight: 650; }
   .text-line .ru { margin-bottom: 0; }
@@ -501,7 +502,6 @@
     { words: [["special", "[ˈspeʃəl]", "особенный"], ["unforgettable", "[ˌʌnfəˈɡetəbəl]", "незабываемый"], ["experience", "[ɪkˈspɪəriəns]", "опыт; переживание"]], en: "It was a very special and unforgettable experience for me.", ru: "Для меня это был очень особенный и незабываемый опыт." }
   ];
   const birthdayText = [
-    ["I can see it, but for some reason I can’t turn it on.", "Я его вижу, но почему-то не могу включить."],
     ["Last week, my children and I went on a little Christmas trip.", "На прошлой неделе мы с детьми отправились в небольшое рождественское путешествие."],
     ["We spent three lovely days together.", "Мы провели вместе три замечательных дня."],
     ["We went to Bray to see the ballet Romeo and Juliet.", "Мы поехали в Брей посмотреть балет «Ромео и Джульетта»."],
@@ -516,6 +516,7 @@
     ["We tried different seafood dishes and talked a lot.", "Мы попробовали разные блюда из морепродуктов и много разговаривали."],
     ["I was very happy to spend these three days with my children.", "Я была очень счастлива провести эти три дня с моими детьми."],
     ["It was a lovely Christmas trip.", "Это было прекрасное рождественское путешествие."],
+    ["I can see it, but for some reason I can’t turn it on.", "Я его вижу, но почему-то не могу включить."],
     ["My housemate had a birthday party yesterday.", "У моей соседки по дому вчера был день рождения."],
     ["It started at 3 p.m.", "Он начался в 3 часа дня."],
     ["The weather was very good.", "Погода была очень хорошая."],
@@ -561,7 +562,17 @@
     card.append(en, ru);
     textList.append(card);
   });
-  birthdayText.forEach(([english, russian]) => {
+  const christmasHeading = document.createElement('h2');
+  christmasHeading.className = 'text-section-title';
+  christmasHeading.textContent = 'My Christmas trip — Рождественское путешествие';
+  textList.append(christmasHeading);
+  birthdayText.forEach(([english, russian], index) => {
+    if (index === 14) {
+      const otherTextsHeading = document.createElement('h2');
+      otherTextsHeading.className = 'text-section-title';
+      otherTextsHeading.textContent = 'Другие тексты и фразы';
+      textList.append(otherTextsHeading);
+    }
     const card = document.createElement('article');
     card.className = 'text-line';
     const en = document.createElement('p');
