@@ -521,6 +521,11 @@
     { words: [["special", "[ˈspeʃəl]", "особенный"], ["unforgettable", "[ˌʌnfəˈɡetəbəl]", "незабываемый"], ["experience", "[ɪkˈspɪəriəns]", "опыт; переживание"]], en: "It was a very special and unforgettable experience for me.", ru: "Для меня это был очень особенный и незабываемый опыт." }
   ];
   const birthdayText = [
+    ["Christmas is becoming a commercial holiday.", "Рождество становится коммерческим праздником."],
+    ["We are losing the true meaning of Christmas.", "Мы теряем истинный смысл Рождества."],
+    ["We are losing the most important thing.", "Мы теряем самое главное."],
+    ["We are forgetting Christ.", "Мы забываем Христа."],
+    ["We forget that Christmas is about Christ.", "Мы забываем, что Рождество посвящено Христу."],
     ["Last week, my children and I went on a little Christmas trip.", "На прошлой неделе мы с детьми отправились в небольшое рождественское путешествие."],
     ["We spent three lovely days together.", "Мы провели вместе три замечательных дня."],
     ["We went to Bray to see the ballet Romeo and Juliet.", "Мы поехали в Брей посмотреть балет «Ромео и Джульетта»."],
@@ -581,12 +586,20 @@
     card.append(en, ru);
     textList.append(card);
   });
-  const christmasHeading = document.createElement('h2');
-  christmasHeading.className = 'text-section-title';
-  christmasHeading.textContent = 'My Christmas trip — Рождественское путешествие';
-  textList.append(christmasHeading);
   birthdayText.forEach(([english, russian], index) => {
-    if (index === 14) {
+    if (index === 0) {
+      const christmasMeaningHeading = document.createElement('h2');
+      christmasMeaningHeading.className = 'text-section-title';
+      christmasMeaningHeading.textContent = 'Christmas and its true meaning — Рождество и его истинный смысл';
+      textList.append(christmasMeaningHeading);
+    }
+    if (index === 5) {
+      const christmasHeading = document.createElement('h2');
+      christmasHeading.className = 'text-section-title';
+      christmasHeading.textContent = 'My Christmas trip — Рождественское путешествие';
+      textList.append(christmasHeading);
+    }
+    if (index === 19) {
       const otherTextsHeading = document.createElement('h2');
       otherTextsHeading.className = 'text-section-title';
       otherTextsHeading.textContent = 'Другие тексты и фразы';
